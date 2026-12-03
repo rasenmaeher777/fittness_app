@@ -9,6 +9,7 @@ import { flameSVG, ICONS, TIP_ICONS, ic } from './icons.js';
 import { sessionXp } from '../logic/xp.js';
 import { weekStripHtml, minutes, openPreview } from './common.js';
 import { mountFigure } from '../anim/figure.js';
+import { stagePosition } from '../logic/program.js';
 import { startPlayer, resumePlayer, savedRun, clearRun } from '../player.js';
 import * as store from '../store.js';
 
@@ -101,7 +102,8 @@ export function render(root) {
             <div class="hero-actions">
               <button class="btn btn-white btn-xl" data-a="start">${ICONS.play} Start</button>
               <button class="btn btn-ghost" data-a="preview">Vorschau</button>
-            </div>`}
+            </div>
+            ${heroListHtml(plan)}`}
         </section>
         ${isDone ? '' : `<div class="row wrap" style="gap:8px">
           <button class="btn btn-outline btn-sm" data-a="rescue">${ICONS.lifebuoy} Wenig Zeit? 8-Min-Rettungsring</button>
@@ -136,10 +138,36 @@ export function render(root) {
 
   const fig = root.querySelector('[data-fig]');
   if (fig) mountFigure(fig, fig.dataset.fig, { tone: 'accent' });
+  root.querySelectorAll('[data-hl-anim]').forEach((el) => mountFigure(el, el.dataset.hlAnim, { still: true, tone: 'accent' }));
   animateNumbers(root);
   fillBar(root.querySelector('.xp-bar'), lv.progress, { key: `xp-${lv.level}`, delay: 350 });
 
   root.querySelectorAll('[data-a]').forEach((b) => b.addEventListener('click', () => act(b.dataset.a, plan, root)));
+}
+
+/**
+ * Kompakte Übungsliste für die Workout-Karte (nur sichtbar, wenn die Karte breit genug ist – siehe CSS).
+ * Aufwärmen und Cool-down als eine Zeile, die Blöcke mit Figur, Ziel und Stufe.
+ */
+function heroListHtml(plan) {
+  const settings = store.settings();
+  const target = (it) => (it.mode === 'time' ? `${it.sec} s` : `${it.target[0]}–${it.target[1]} Wdh.`) + (it.perSide ? ' pro Seite' : '');
+  const TYPE = { superset: 'Supersatz', circuit: 'Zirkel', straight: 'Gerade Sätze' };
+  const rows = plan.sections.map((sec) => {
+    if (sec.kind !== 'block') {
+      const names = sec.items.map((it) => it.name);
+      return `<div class="hl-line"><b>${esc(sec.label)}</b><span>${names.length} ${names.length === 1 ? 'Übung' : 'Übungen'} · ${esc(names.join(', '))}</span></div>`;
+    }
+    const items = sec.items.map((it) => {
+      const pos = it.stageIdx != null && it.progression !== false ? stagePosition(it.exId, it.stageIdx, settings) : null;
+      // Ziel + Stufe (deren Name, sonst „Stufe 2/6“); Beschreibung steht vollständig im Tooltip
+      const stage = it.stageLabel && it.stageLabel !== it.name ? it.stageLabel : pos && pos.total > 1 ? `Stufe ${pos.pos}/${pos.total}` : '';
+      const sub = [target(it), stage].filter(Boolean).join(' · ');
+      return `<div class="hl-item"><div class="hl-thumb" data-hl-anim="${esc(it.anim)}"></div><div class="hl-txt"><b>${esc(it.name)}</b><span title="${esc(sub)}">${esc(sub)}</span></div></div>`;
+    }).join('');
+    return `<div class="hl-block"><div class="hl-head"><span class="hl-tag">${esc(sec.id)}</span><span>${TYPE[sec.type] || 'Block'} · ${sec.rounds} ${sec.rounds === 1 ? 'Runde' : 'Runden'}</span></div><div class="hl-items">${items}</div></div>`;
+  }).join('');
+  return `<div class="hero-list" aria-label="Übungen in diesem Workout"><p class="hl-label">Heute dran</p>${rows}</div>`;
 }
 
 function avatarHtml() {
