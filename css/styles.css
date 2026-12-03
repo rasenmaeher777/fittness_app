@@ -391,30 +391,42 @@ input[type=time].input { width: auto; min-width: 110px; }
 @container (max-width: 300px) { .hero-figure { width: 68px; height: 68px; } }
 
 /* ---------- Übungsliste in der Workout-Karte ----------
+   Eine Zeile je Block (Figuren + Übungsnamen + Runden), Aufwärmen/Cool-down als eigene Zeile.
    Nur bei breiter Karte (Desktop, Tablet, Handy quer). Auf dem Handy hochkant bleibt die Karte kompakt. */
-.hero-list { display: none; }
+.hero-list {
+  display: none; flex-direction: column; gap: 10px; min-height: 0;
+  margin-top: 20px; padding-top: 16px; border-top: 1px solid rgba(255, 255, 255, .18);
+}
 @container (min-width: 400px) {
-  .hero-list {
-    display: flex; flex-direction: column; gap: 10px;
-    margin-top: 22px; padding-top: 18px; border-top: 1px solid rgba(255, 255, 255, .18);
-  }
+  .hero-list { display: flex; }
+  .workout-hero h1 { font-size: 36px; }
 }
 .hl-label { font-size: 12px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: rgba(255, 255, 255, .78); }
-.hl-line { display: flex; align-items: baseline; gap: 10px; min-width: 0; font-size: 14px; padding: 10px 14px; border-radius: 14px; background: rgba(0, 0, 0, .10); }
-.hl-line b { flex: 0 0 auto; font-weight: 700; }
-.hl-line span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: rgba(255, 255, 255, .86); }
-.hl-block { border-radius: 16px; background: rgba(255, 255, 255, .09); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .10); padding: 10px 12px 12px; }
-.hl-head { display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 600; color: rgba(255, 255, 255, .88); margin-bottom: 8px; }
-.hl-tag { font-family: var(--font-display); font-weight: 700; width: 24px; height: 24px; border-radius: 8px; background: rgba(255, 255, 255, .92); color: var(--hero-ink); display: inline-flex; align-items: center; justify-content: center; font-size: 13px; }
-.hl-items { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 8px 14px; }
-.hl-item { display: flex; align-items: center; gap: 10px; min-width: 0; }
-.hl-thumb { width: 40px; height: 40px; flex: 0 0 auto; border-radius: 12px; background: rgba(0, 0, 0, .14); }
-.hl-thumb svg { width: 100%; height: 100%; display: block; }
-.hl-txt { min-width: 0; }
-.hl-txt b { display: block; font-size: 14px; font-weight: 600; line-height: 1.25; overflow: hidden; text-overflow: ellipsis; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
-.hl-txt span { display: block; font-size: 12.5px; color: rgba(255, 255, 255, .82); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-/* Breite Karte: größerer Titel (Innenabstand der Karte selbst regelt die Media-Query oben) */
-@container (min-width: 400px) { .workout-hero h1 { font-size: 36px; } }
+.hl-rows { display: flex; flex-direction: column; gap: 6px; min-height: 0; }
+.hl-row {
+  display: flex; align-items: center; gap: 10px; min-width: 0; flex: 0 0 auto;
+  padding: 7px 12px 7px 8px; border-radius: 14px; background: rgba(255, 255, 255, .09); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .08);
+}
+.hl-row.soft { background: rgba(0, 0, 0, .10); box-shadow: none; }
+.hl-tag { flex: 0 0 auto; font-family: var(--font-display); font-weight: 700; width: 26px; height: 26px; border-radius: 8px; background: rgba(255, 255, 255, .92); color: var(--hero-ink); display: inline-flex; align-items: center; justify-content: center; font-size: 13px; }
+.hl-row.soft .hl-tag { background: rgba(255, 255, 255, .16); color: #fff; }
+.hl-tag svg { width: 15px; height: 15px; }
+/* Figuren überlappend wie eine kleine Gruppe */
+.hl-figs { display: flex; flex: 0 0 auto; }
+.hl-figs i { display: block; width: 32px; height: 32px; border-radius: 10px; background: rgba(0, 0, 0, .18); box-shadow: 0 0 0 2px rgba(255, 255, 255, .14); }
+.hl-figs i + i { margin-left: -8px; }
+.hl-figs svg { width: 100%; height: 100%; display: block; }
+.hl-names { flex: 1; min-width: 0; font-size: 14px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.hl-row.soft .hl-names { font-weight: 500; color: rgba(255, 255, 255, .88); }
+.hl-names b { font-weight: 700; color: #fff; margin-right: 6px; }
+.hl-meta { flex: 0 0 auto; font-size: 12.5px; font-weight: 600; color: rgba(255, 255, 255, .8); font-variant-numeric: tabular-nums; }
+/* Zusatz-Aktionen (Rettungsring, Tauschen) und Hinweis-Chip in der Karte: nur am Desktop,
+   sonst stehen sie wie gewohnt unter bzw. in der Karte */
+.hero-mini-wrap, .note-chip { display: none; }
+.hero-mini { background: rgba(255, 255, 255, .14); color: #fff; padding: 9px 13px; font-size: 13px; }
+.hero-mini:hover { background: rgba(255, 255, 255, .22); }
+.hero-mini svg { width: 16px; height: 16px; }
+
 /* Zwei Spalten erst, wenn beide genug Platz haben (Seitenleiste 264 px + 2 × ≥ 360 px).
    Dazwischen eine zentrierte Spalte, damit nichts gequetscht wird oder überlappt. */
 .desk-grid { display: flex; flex-direction: column; gap: 14px; }
@@ -423,8 +435,31 @@ input[type=time].input { width: auto; min-width: 110px; }
 }
 @media (min-width: 1120px) {
   .desk-grid { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 18px; align-items: start; }
-  /* Ist die Workout-Karte (mit Übungsliste) länger als die rechte Spalte, läuft diese beim Scrollen mit */
-  .desk-grid > .stack:last-child { position: sticky; top: 24px; }
+
+  /* „Heute“: Die Workout-Karte endet auf einer Linie mit der rechten Spalte.
+     contain: size → die linke Spalte trägt nichts zur Zeilenhöhe bei, die rechte bestimmt sie;
+     die Karte füllt dann genau diese Höhe, die Übungsliste darin scrollt bei Bedarf. */
+  .today-grid { align-items: stretch; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); }
+  .today-grid > .stack:first-child { contain: size; min-height: 440px; }
+  .today-grid .workout-hero { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; }
+  .today-grid .hero-extra, .today-grid .hero-notice { display: none; }
+  .today-grid .note-chip { display: inline-flex; }
+  .today-grid .hero-mini-wrap { display: inline-flex; gap: 8px; margin-left: auto; }
+  /* kompakter Kopf: Figur kleiner, weniger Abstände */
+  .today-grid .card.hero .hero-figure { width: 112px; height: 112px; }
+  .today-grid .workout-hero .meta { margin-bottom: 0; }
+  .today-grid .workout-hero .hero-actions { margin-top: 18px; }
+  .today-grid .hero-list { margin-top: 16px; padding-top: 12px; gap: 8px; }
+  .today-grid .hl-rows { gap: 5px; }
+  .today-grid .hl-row { padding: 5px 12px 5px 6px; }
+  .today-grid .hl-figs i { width: 28px; height: 28px; border-radius: 9px; }
+  .today-grid .hero-list { display: flex; flex: 1 1 auto; }
+  .today-grid .hl-rows { flex: 1 1 auto; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: rgba(255, 255, 255, .35) transparent; }
+  /* unten weich ausblenden, solange noch etwas darunter liegt */
+  .today-grid .hl-rows.more { -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 36px), transparent); mask-image: linear-gradient(to bottom, #000 calc(100% - 36px), transparent); }
+  .today-grid .workout-hero .hero-actions .btn-xl { padding: 15px 30px; font-size: 17px; min-width: 160px; }
+  /* Erledigt-Karte: Inhalt mittig in der vollen Höhe */
+  .today-grid .card.hero-done { justify-content: center; }
 }
 .notice { display: flex; align-items: flex-start; gap: 8px; background: rgba(234, 88, 12, .08); color: #9A3412; border-radius: 14px; padding: 10px 12px; font-size: 14px; }
 .notice > svg { width: 18px; height: 18px; flex: 0 0 auto; margin-top: 1px; }

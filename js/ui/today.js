@@ -9,7 +9,6 @@ import { flameSVG, ICONS, TIP_ICONS, ic } from './icons.js';
 import { sessionXp } from '../logic/xp.js';
 import { weekStripHtml, minutes, openPreview } from './common.js';
 import { mountFigure } from '../anim/figure.js';
-import { stagePosition } from '../logic/program.js';
 import { startPlayer, resumePlayer, savedRun, clearRun } from '../player.js';
 import * as store from '../store.js';
 
@@ -73,7 +72,7 @@ export function render(root) {
       <a href="#/profil" aria-label="Profil">${avatarHtml()}</a>
     </div>
     ${run ? `<div class="banner fade-in mt-8" style="margin-bottom:14px"><span class="banner-ic">${ICONS.resume}</span><div class="txt"><b>Workout fortsetzen?</b><br><span class="muted small">${esc(run.plan.name)} wurde unterbrochen.</span></div><button class="btn btn-sm btn-outline" data-a="discard">Verwerfen</button><button class="btn btn-sm btn-primary" data-a="resume">Fortsetzen</button></div>` : ''}
-    <div class="desk-grid">
+    <div class="desk-grid today-grid">
       <div class="stack stagger">
         <section class="${heroClass} workout-hero">
           ${isDone ? '' : '<div class="hero-glow" aria-hidden="true"><i></i><i></i><i></i></div>'}
@@ -92,20 +91,24 @@ export function render(root) {
             </div>` : `
             <div class="hero-head">
               <div class="grow">
-                <div class="row wrap chips">${isSunday ? `<span class="chip on-dark">${ic('flag')} Wochenfinale · doppelte XP</span>` : ''}<span class="chip on-dark">Woche ${info.weekInCycle} · ${esc(info.phase.name)}</span>${deload ? '<span class="chip on-dark">Leichte Woche</span>' : ''}</div>
+                <div class="row wrap chips">${isSunday ? `<span class="chip on-dark">${ic('flag')} Wochenfinale · doppelte XP</span>` : ''}<span class="chip on-dark">Woche ${info.weekInCycle} · ${esc(info.phase.name)}</span>${deload ? '<span class="chip on-dark">Leichte Woche</span>' : ''}${plan.notes.map((n) => `<span class="chip on-dark note-chip">${ic('bulb')} ${esc(n)}</span>`).join('')}</div>
                 <h1 class="mt-12">${esc(plan.name)}</h1>
                 <div class="meta"><span class="meta-i">${ic('timer')} ca. ${minutes(plan.estimatedSec)} Min</span><span>${plan.focus.map(esc).join(' · ')}</span></div>
               </div>
               <div class="hero-figure" data-fig="${plan.sections.find((s) => s.kind === 'block' || s.kind === 'flow')?.items[0]?.anim || 'liegestuetze'}"></div>
             </div>
-            ${plan.notes.map((n) => `<div class="notice mt-8">${ic('bulb')}<span>${esc(n)}</span></div>`).join('')}
+            ${plan.notes.map((n) => `<div class="notice mt-8 hero-notice">${ic('bulb')}<span>${esc(n)}</span></div>`).join('')}
             <div class="hero-actions">
               <button class="btn btn-white btn-xl" data-a="start">${ICONS.play} Start</button>
               <button class="btn btn-ghost" data-a="preview">Vorschau</button>
+              <span class="hero-mini-wrap">
+                <button class="btn hero-mini" data-a="rescue" title="Wenig Zeit? 8-Min-Rettungsring">${ICONS.lifebuoy} 8 Min</button>
+                <button class="btn hero-mini" data-a="swap" title="Workout tauschen">${ICONS.swap} Tauschen</button>
+              </span>
             </div>
             ${heroListHtml(plan)}`}
         </section>
-        ${isDone ? '' : `<div class="row wrap" style="gap:8px">
+        ${isDone ? '' : `<div class="row wrap hero-extra" style="gap:8px">
           <button class="btn btn-outline btn-sm" data-a="rescue">${ICONS.lifebuoy} Wenig Zeit? 8-Min-Rettungsring</button>
           <button class="btn btn-outline btn-sm" data-a="swap">${ICONS.swap} Workout tauschen</button>
         </div>`}
@@ -139,6 +142,14 @@ export function render(root) {
   const fig = root.querySelector('[data-fig]');
   if (fig) mountFigure(fig, fig.dataset.fig, { tone: 'accent' });
   root.querySelectorAll('[data-hl-anim]').forEach((el) => mountFigure(el, el.dataset.hlAnim, { still: true, tone: 'accent' }));
+  // Liste scrollt am Desktop in der Karte: unten ausblenden, solange noch etwas folgt
+  const rowsBox = root.querySelector('.hl-rows');
+  if (rowsBox) {
+    const fade = () => rowsBox.classList.toggle('more', rowsBox.scrollTop + rowsBox.clientHeight < rowsBox.scrollHeight - 2);
+    rowsBox.addEventListener('scroll', fade, { passive: true });
+    if ('ResizeObserver' in window) new ResizeObserver(fade).observe(rowsBox);
+    fade();
+  }
   animateNumbers(root);
   fillBar(root.querySelector('.xp-bar'), lv.progress, { key: `xp-${lv.level}`, delay: 350 });
 
@@ -146,28 +157,24 @@ export function render(root) {
 }
 
 /**
- * Kompakte Übungsliste für die Workout-Karte (nur sichtbar, wenn die Karte breit genug ist – siehe CSS).
- * Aufwärmen und Cool-down als eine Zeile, die Blöcke mit Figur, Ziel und Stufe.
+ * Kompakte Übungsliste für die Workout-Karte (nur sichtbar, wenn die Karte breit genug ist – siehe CSS):
+ * eine Zeile je Block mit kleinen Figuren, Übungsnamen und Runden; Aufwärmen/Cool-down je eine ruhige Zeile.
+ * Ziel und Stufe jeder Übung stehen im Tooltip, die ausführliche Fassung in der Vorschau.
  */
 function heroListHtml(plan) {
-  const settings = store.settings();
   const target = (it) => (it.mode === 'time' ? `${it.sec} s` : `${it.target[0]}–${it.target[1]} Wdh.`) + (it.perSide ? ' pro Seite' : '');
   const TYPE = { superset: 'Supersatz', circuit: 'Zirkel', straight: 'Gerade Sätze' };
   const rows = plan.sections.map((sec) => {
     if (sec.kind !== 'block') {
-      const names = sec.items.map((it) => it.name);
-      return `<div class="hl-line"><b>${esc(sec.label)}</b><span>${names.length} ${names.length === 1 ? 'Übung' : 'Übungen'} · ${esc(names.join(', '))}</span></div>`;
+      const n = sec.items.length;
+      const icon = sec.kind === 'cooldown' ? ICONS.moon : ICONS.zap;
+      return `<div class="hl-row soft" title="${esc(sec.items.map((it) => `${it.name} (${target(it)})`).join(', '))}"><span class="hl-tag">${icon}</span><span class="hl-names"><b>${esc(sec.label)}</b>${esc(sec.items.map((it) => it.name).join(', '))}</span><span class="hl-meta">${n} ${n === 1 ? 'Übung' : 'Übungen'}</span></div>`;
     }
-    const items = sec.items.map((it) => {
-      const pos = it.stageIdx != null && it.progression !== false ? stagePosition(it.exId, it.stageIdx, settings) : null;
-      // Ziel + Stufe (deren Name, sonst „Stufe 2/6“); Beschreibung steht vollständig im Tooltip
-      const stage = it.stageLabel && it.stageLabel !== it.name ? it.stageLabel : pos && pos.total > 1 ? `Stufe ${pos.pos}/${pos.total}` : '';
-      const sub = [target(it), stage].filter(Boolean).join(' · ');
-      return `<div class="hl-item"><div class="hl-thumb" data-hl-anim="${esc(it.anim)}"></div><div class="hl-txt"><b>${esc(it.name)}</b><span title="${esc(sub)}">${esc(sub)}</span></div></div>`;
-    }).join('');
-    return `<div class="hl-block"><div class="hl-head"><span class="hl-tag">${esc(sec.id)}</span><span>${TYPE[sec.type] || 'Block'} · ${sec.rounds} ${sec.rounds === 1 ? 'Runde' : 'Runden'}</span></div><div class="hl-items">${items}</div></div>`;
+    const tip = `${TYPE[sec.type] || 'Block'} · ${sec.rounds} Runden\n${sec.items.map((it) => `${it.name}: ${target(it)}${it.stageLabel && it.stageLabel !== it.name ? ` · ${it.stageLabel}` : ''}`).join('\n')}`;
+    const figs = sec.items.slice(0, 3).map((it) => `<i data-hl-anim="${esc(it.anim)}"></i>`).join('');
+    return `<div class="hl-row" title="${esc(tip)}"><span class="hl-tag">${esc(sec.id)}</span><span class="hl-figs">${figs}</span><span class="hl-names">${esc(sec.items.map((it) => it.name).join(' + '))}</span><span class="hl-meta">${sec.rounds}×</span></div>`;
   }).join('');
-  return `<div class="hero-list" aria-label="Übungen in diesem Workout"><p class="hl-label">Heute dran</p>${rows}</div>`;
+  return `<div class="hero-list" aria-label="Übungen in diesem Workout"><p class="hl-label">Heute dran</p><div class="hl-rows">${rows}</div></div>`;
 }
 
 function avatarHtml() {
