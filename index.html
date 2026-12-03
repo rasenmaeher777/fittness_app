@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Momentum</title>
+  <meta name="description" content="Momentum – jeden Tag ein bisschen stärker. Deine persönliche Fitness-App.">
+  <meta name="theme-color" content="#F5F6FA">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="Momentum">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" type="image/svg+xml" href="icons/icon.svg">
+  <link rel="apple-touch-icon" href="icons/icon-180.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="preconnect" href="https://www.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/styles.css?v=1.0.0">
+</head>
+<body>
+  <div class="app">
+    <nav class="tabbar" id="tabbar" aria-label="Hauptnavigation"></nav>
+    <main class="view" id="view"><div class="loading"><div class="spinner"></div></div></main>
+  </div>
+  <div id="toast-root" class="toast-root" aria-live="polite"></div>
+  <noscript><p style="padding:24px">Momentum braucht JavaScript.</p></noscript>
+  <script src="firebase-config.js?v=1.0.0"></script>
+  <script type="module" src="js/app.js?v=1.0.0"></script>
+</body>
+</html>

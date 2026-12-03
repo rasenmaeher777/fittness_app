@@ -1,0 +1,53 @@
+// XP, Level und Abzeichen-Auswertung (rein).
+
+export const XP_BASE = { normal: 100, mobility: 60, sunday: 200, rescue: 50, bonus: 50 };
+export const XP_LEVEL_UP = 25;
+export const XP_BADGE = 50;
+
+export function streakBonus(streak) {
+  return 5 * Math.min(Math.max(0, streak || 0), 20);
+}
+
+/**
+ * XP für eine abgeschlossene Session.
+ * Bonus-Workouts (zweites Workout am Tag) bekommen keinen Serien-Bonus.
+ * Rettungsring = halbe XP (auch beim Serien-Bonus).
+ */
+export function sessionXp({ kind, streak = 0, levelUps = 0, badges = 0 }) {
+  let xp = XP_BASE[kind] ?? XP_BASE.normal;
+  if (kind !== 'bonus') {
+    const sb = streakBonus(streak);
+    xp += kind === 'rescue' ? Math.round(sb / 2) : sb;
+  }
+  return xp + XP_LEVEL_UP * levelUps + XP_BADGE * badges;
+}
+
+/** XP, die man für Level n → n+1 braucht. */
+export function xpForNext(level) {
+  return 200 + 50 * (level - 1);
+}
+
+export const TITLES = [
+  [30, 'Legende'], [20, 'Biest'], [15, 'Maschine'], [10, 'Athlet'], [5, 'Durchstarter'], [1, 'Einsteiger'],
+];
+
+export function titleFor(level) {
+  for (const [min, t] of TITLES) if (level >= min) return t;
+  return 'Einsteiger';
+}
+
+export function levelInfo(totalXp) {
+  let level = 1;
+  let rest = Math.max(0, Math.floor(totalXp || 0));
+  while (rest >= xpForNext(level)) {
+    rest -= xpForNext(level);
+    level += 1;
+  }
+  const needed = xpForNext(level);
+  return { level, title: titleFor(level), into: rest, needed, progress: rest / needed };
+}
+
+/** Neue Abzeichen ermitteln. badges: Liste {id, check(ctx)}; owned: {id: ts} */
+export function newBadges(badges, ctx, owned = {}) {
+  return badges.filter((b) => !owned[b.id] && b.check(ctx)).map((b) => b.id);
+}

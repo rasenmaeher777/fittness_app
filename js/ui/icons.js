@@ -1,0 +1,44 @@
+// Inline-SVG-Icons (Linien-Stil, currentColor).
+
+const s = (d, extra = '') => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" ${extra}>${d}</svg>`;
+
+export const ICONS = {
+  home: s('<path d="M3 11.5 12 4l9 7.5"/><path d="M5.5 10v9.5h13V10"/><path d="M10 19.5v-5h4v5"/>'),
+  plan: s('<rect x="3.5" y="5" width="17" height="15" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/><path d="M8 14h3M8 17h6"/>'),
+  progress: s('<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>'),
+  profile: s('<circle cx="12" cy="8.5" r="4"/><path d="M4 20.5c1.5-4 4.5-6 8-6s6.5 2 8 6"/>'),
+  play: s('<path d="M7 4.5v15l12.5-7.5z" fill="currentColor"/>'),
+  pause: s('<path d="M8 5v14M16 5v14" stroke-width="3"/>'),
+  back: s('<path d="M11 6 5 12l6 6"/><path d="M19 6l-6 6 6 6"/>'),
+  skip: s('<path d="M5 6l6 6-6 6"/><path d="M13 6l6 6-6 6"/>'),
+  close: s('<path d="M6 6l12 12M18 6 6 18"/>'),
+  info: s('<circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/>'),
+  plus: s('<path d="M12 5v14M5 12h14"/>'),
+  minus: s('<path d="M5 12h14"/>'),
+  check: s('<path d="M5 12.5 10 17l9-10"/>'),
+  chevron: s('<path d="M9 6l6 6-6 6"/>'),
+  left: s('<path d="M15 6l-6 6 6 6"/>'),
+  bell: s('<path d="M6 16V11a6 6 0 1 1 12 0v5l1.5 2h-15z"/><path d="M10 20a2 2 0 0 0 4 0"/>'),
+  swap: s('<path d="M7 7h12l-3-3M17 17H5l3 3"/>'),
+  clock: s('<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>'),
+  share: s('<path d="M12 3v12M8 7l4-4 4 4"/><path d="M6 11H5v9h14v-9h-1"/>'),
+  book: s('<path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5z"/><path d="M4 20.5A2.5 2.5 0 0 0 6.5 23H20"/>'),
+  lifebuoy: s('<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4"/><path d="M5.6 5.6l3.6 3.6M14.8 14.8l3.6 3.6M18.4 5.6l-3.6 3.6M9.2 14.8l-3.6 3.6"/>'),
+  logout: s('<path d="M15 4h4v16h-4M10 8l-4 4 4 4M6 12h10"/>'),
+  google: '<svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="m6.3 14.7 6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-8l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg>',
+};
+
+/** Flamme im Verlauf. tier 0–5 steuert Größe/Intensität über CSS-Klassen. */
+export function flameSVG(tier = 0, id = 'fl') {
+  const hot = tier >= 3;
+  return `<svg class="flame t${tier}" viewBox="0 0 64 64" aria-hidden="true">
+    <defs>
+      <linearGradient id="${id}a" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#FF6B2C"/><stop offset="1" stop-color="${hot ? '#FFB020' : '#FF8A4C'}"/></linearGradient>
+      <linearGradient id="${id}b" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#FFD166"/><stop offset="1" stop-color="#FFF3C4"/></linearGradient>
+    </defs>
+    <g class="flicker">
+      <path d="M32 4c3 9 13 14 13 28a13 13 0 0 1-26 0c0-6 3-10 6-13 0 5 2 8 5 9-1-9 1-17 2-24z" fill="url(#${id}a)"/>
+      <path d="M32 30c2 4 6 6 6 12a6 6 0 0 1-12 0c0-4 2-6 4-8 0 2 1 3 2 3 0-3 0-5 0-7z" fill="url(#${id}b)" opacity="${tier === 0 ? 0.6 : 0.95}"/>
+    </g>
+  </svg>`;
+}
