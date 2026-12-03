@@ -1,4 +1,4 @@
-# Momentum 💪
+# Leibesertüchtigung 💪
 
 **Jeden Tag ein bisschen stärker.** Persönliche Fitness-WebApp (PWA) für tägliche 15–20-Minuten-Workouts zuhause, mit Kurzhanteln, Stuhl, Bett und Wand.
 
@@ -16,7 +16,7 @@ Firebase-JS-SDK: Version **13.4.0** (gepinnt in `js/firebase.js` und `firebase-m
 ### A. Firebase-Projekt
 
 1. Öffne https://console.firebase.google.com → **„Projekt hinzufügen“** → Name z. B. `momentum-fitness` → Google Analytics **aus** → **Projekt erstellen**.
-2. In der **Projektübersicht** auf das Web-Symbol **`</>`** („Web-App hinzufügen“) klicken → App-Name „Momentum“ → **kein** Häkchen bei Firebase Hosting → **App registrieren**.
+2. In der **Projektübersicht** auf das Web-Symbol **`</>`** („Web-App hinzufügen“) klicken → App-Name „Leibesertüchtigung“ → **kein** Häkchen bei Firebase Hosting → **App registrieren**.
    Firebase zeigt dir jetzt ein `firebaseConfig`-Objekt. Trag die Werte in **`firebase-config.js`** ein:
    ```js
    self.FIREBASE_CONFIG = {
@@ -54,11 +54,11 @@ Firebase-JS-SDK: Version **13.4.0** (gepinnt in `js/firebase.js` und `firebase-m
 ### C. iPhone
 
 1. **Safari** öffnen → App-URL aufrufen → **Teilen-Symbol** → **„Zum Home-Bildschirm“**.
-2. Momentum **vom Home-Bildschirm** öffnen → **Mit Google anmelden** → Onboarding.
+2. Leibesertüchtigung **vom Home-Bildschirm** öffnen → **Mit Google anmelden** → Onboarding.
    Wichtig: Die installierte WebApp hat **eigenen Speicher**. Du musst dich darin einmal neu anmelden, auch wenn du in Safari schon angemeldet warst.
 3. **Profil → Benachrichtigungen → Aktivieren** → **Erlauben** (iOS 16.4 oder neuer).
 4. In GitHub den Test aus **B.5** starten. Die Benachrichtigung sollte innerhalb einer Minute ankommen.
-5. Fokus-Modi bzw. „Nicht stören“ können Benachrichtigungen unterdrücken. Erlaube Momentum dort gegebenenfalls.
+5. Fokus-Modi bzw. „Nicht stören“ können Benachrichtigungen unterdrücken. Erlaube Leibesertüchtigung dort gegebenenfalls.
 
 ### D. MacBook
 
@@ -94,7 +94,7 @@ Firebase Spark-Tarif + öffentliches GitHub-Repo = **0 €**. Die Action läuft 
 | Login-Fenster schließt sich ohne Login | Autorisierte Domain prüfen (A.4). Pop-up-Blocker aus? |
 | „Firebase ist noch nicht eingerichtet“ | `firebase-config.js` ausgefüllt und hochgeladen? |
 | Keine Push-Nachricht | App installiert (C.1)? Berechtigung erlaubt? In Firestore unter `users/<uid>/fcmTokens` ein Token vorhanden? Secret richtig (B.4)? Actions-Log ansehen. Erinnerungen im Profil an? |
-| Erinnerung kommt nicht pünktlich | GitHub Actions starten geplante Läufe teils mit Verspätung. Momentum toleriert bis zu 3 Stunden. |
+| Erinnerung kommt nicht pünktlich | GitHub Actions starten geplante Läufe teils mit Verspätung. Leibesertüchtigung toleriert bis zu 3 Stunden. |
 | App zeigt alte Version | App schließen und neu öffnen. Notfalls vom Home-Bildschirm löschen und neu hinzufügen. |
 | Workflow läuft nicht mehr | Bei 60 Tagen Inaktivität pausiert GitHub geplante Workflows. Der Keepalive-Schritt verhindert das (B.3 nötig). |
 

@@ -1,7 +1,7 @@
 // Screen "Heute"
 
 import { esc, greeting, openSheet, storage, toast, fmtInt } from '../util.js';
-import { zonedParts, weekday, formatShort } from '../logic/dates.js';
+import { zonedParts, weekday, formatShort, addDays, WEEKDAYS_SHORT } from '../logic/dates.js';
 import { flameTier } from '../logic/streak.js';
 import { WORKOUTS, WEEK_PLAN } from '../data/workouts.js';
 import { tipForDate } from '../data/tips.js';
@@ -10,8 +10,6 @@ import { weekStripHtml, minutes, openPreview } from './common.js';
 import { mountFigure } from '../anim/figure.js';
 import { startPlayer, resumePlayer, savedRun, clearRun } from '../player.js';
 import * as store from '../store.js';
-
-const WEEKDAY_NAMES = ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'];
 
 export function launch(plan) {
   startPlayer(plan, { onExit: () => { location.hash = '#/heute'; window.dispatchEvent(new Event('hashchange')); } });
@@ -65,7 +63,7 @@ export function render(root) {
               <p class="tiny faint mt-8">Bonus zählt nicht doppelt für die Serie, gibt aber XP.</p>
             </div>` : `
             <div class="mini-figure" data-fig="${plan.sections.find((s) => s.kind === 'block' || s.kind === 'flow')?.items[0]?.anim || 'liegestuetze'}"></div>
-            <div class="row wrap">${isSunday ? '<span class="chip on-dark">☀️ Sonntags-Session · doppelte XP</span>' : ''}<span class="chip ${isSunday ? 'on-dark' : 'indigo'}">Woche ${info.weekInCycle} · ${esc(info.phase.name)}</span>${deload ? `<span class="chip ${isSunday ? 'on-dark' : 'joker'}">Leichte Woche</span>` : ''}</div>
+            <div class="row wrap">${isSunday ? '<span class="chip on-dark">🏁 Wochenfinale · doppelte XP</span>' : ''}<span class="chip ${isSunday ? 'on-dark' : 'accent'}">Woche ${info.weekInCycle} · ${esc(info.phase.name)}</span>${deload ? `<span class="chip ${isSunday ? 'on-dark' : 'joker'}">Leichte Woche</span>` : ''}</div>
             <h1 class="mt-12">${esc(plan.name)}</h1>
             <div class="meta"><span>⏱ ca. ${minutes(plan.estimatedSec)} Min</span><span>${plan.focus.map(esc).join(' · ')}</span></div>
             ${plan.notes.map((n) => `<div class="notice mt-8">💡 ${esc(n)}</div>`).join('')}
@@ -144,10 +142,11 @@ async function act(a, plan, root) {
 }
 
 function chooseWorkout(title, onPick) {
+  const start = store.weekStart()(store.state.today);
   const items = [...WEEK_PLAN, 'rettungsring'].map((id, i) => {
     const p = store.planFor(id);
     return `<button class="list-item clickable" style="width:100%;background:none;border:0;text-align:left" data-id="${id}">
-      <div class="thumb" style="font-weight:700">${i < 7 ? WEEKDAY_NAMES[i] : '🛟'}</div>
+      <div class="thumb" style="font-weight:700">${i < 7 ? WEEKDAYS_SHORT[weekday(addDays(start, i))] : '🛟'}</div>
       <div class="txt"><b>${esc(p.name)}</b><span>ca. ${minutes(p.estimatedSec)} Min · ${p.focus.map(esc).join(', ')}</span></div>${ICONS.chevron}</button>`;
   }).join('');
   const s = openSheet(`<h2>${esc(title)}</h2><div class="list mt-8">${items}</div>`);

@@ -12,7 +12,7 @@ export const BADGES = [
   { id: 'tage100', icon: '💯', name: '100 Tage', desc: '100 Tage Serie', check: (c) => c.longestStreak >= 100 },
   { id: 'jahresheld', icon: '🏆', name: 'Jahresheld', desc: '365 Tage Serie', check: (c) => c.longestStreak >= 365 },
   { id: 'perfekte_woche', icon: '✨', name: 'Perfekte Woche', desc: '7 von 7 Tagen einer Woche, ohne Joker', check: (c) => !!c.perfectWeek },
-  { id: 'sonntagskind', icon: '☀️', name: 'Sonntagskind', desc: '5 Sonntags-Sessions', check: (c) => c.sundaySessions >= 5 },
+  { id: 'sonntagskind', icon: '🏁', name: 'Finalist', desc: '5-mal das Wochenfinale geschafft', check: (c) => c.sundaySessions >= 5 },
   { id: 'aufsteiger', icon: '📈', name: 'Aufsteiger', desc: 'Erste Stufe hoch', check: (c) => c.levelUpsTotal >= 1 },
   { id: 'leiterkletterer', icon: '🪜', name: 'Leiterkletterer', desc: '10 Stufen-Aufstiege', check: (c) => c.levelUpsTotal >= 10 },
   { id: 'liegestuetze1000', icon: '🙌', name: '1000 Liegestütze', desc: '1000 Liegestütze, alle Varianten zusammen', check: (c) => c.totalPushups >= 1000 },

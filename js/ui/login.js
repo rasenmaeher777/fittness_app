@@ -9,7 +9,7 @@ export function render(root, { onLocal }) {
   const configured = isConfigured();
   root.innerHTML = `<div class="login">
     <img class="logo" src="icons/icon-192.png" alt="">
-    <h1>Momentum</h1>
+    <h1>Leibes&shy;ertüchtigung</h1>
     <p class="slogan">Jeden Tag ein bisschen stärker.</p>
     <div class="login-figure" data-fig></div>
     ${configured ? `<button class="btn google-btn" data-login>${ICONS.google} Mit Google anmelden</button>` : `<div class="notice" style="max-width:360px;text-align:left">⚙️ Firebase ist noch nicht eingerichtet. Trag deine Werte in <b>firebase-config.js</b> ein (siehe README).</div>`}

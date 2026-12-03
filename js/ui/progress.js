@@ -4,7 +4,7 @@ import { esc, fmtInt, toast, storage } from '../util.js';
 import { addDays, mondayOf, formatDayMonth, parseDateId } from '../logic/dates.js';
 import { barChart, lineChart, heatmap } from '../charts.js';
 import { LADDER_EXERCISES, EXERCISE_MAP, CATEGORIES } from '../data/exercises.js';
-import { stagePosition, stageLabel } from '../logic/program.js';
+import { stagePosition, stageLabel, workoutIdForDate } from '../logic/program.js';
 import * as store from '../store.js';
 
 const PROGRESS_EX = LADDER_EXERCISES.filter((e) => e.typ === 'reps' && !e.nurGewicht);
@@ -33,7 +33,7 @@ export function render(root) {
       <section class="card">
         <div class="card-title"><h3>Kalender</h3><span class="small muted">${streak.current} Tage Serie</span></div>
         <div data-heat></div>
-        <div class="legend"><span><i style="background:#22C55E"></i>Erledigt</span><span><i style="background:#38BDF8"></i>Joker</span><span><i style="background:#ECEEF3"></i>Nichts</span><span><i style="background:#fff;box-shadow:inset 0 0 0 1.5px #C7D2FE"></i>Sonntag</span></div>
+        <div class="legend"><span><i style="background:#22C55E"></i>Erledigt</span><span><i style="background:#38BDF8"></i>Joker</span><span><i style="background:#ECEEF3"></i>Nichts</span><span><i style="background:#fff;box-shadow:inset 0 0 0 1.5px #FDBA74"></i>Wochenfinale</span></div>
       </section>
       <section class="kpis k5">
         <div class="kpi" style="background:#fff;box-shadow:var(--shadow)"><b>${fmtInt(totals.workouts)}</b><span>Workouts</span></div>
@@ -48,7 +48,7 @@ export function render(root) {
           <section class="card">
             <div class="card-title"><h3>Übungs-Fortschritt</h3></div>
             <select class="select" data-ex aria-label="Übung wählen">${PROGRESS_EX.map((e) => `<option value="${e.id}" ${e.id === selEx ? 'selected' : ''}>${esc(e.name)}</option>`).join('')}</select>
-            <p class="small muted mt-8">Gesamtvolumen pro Einheit (Wdh. bzw. Wdh. × kg). Orange = Stufenwechsel.</p>
+            <p class="small muted mt-8">Gesamtvolumen pro Einheit (Wdh. bzw. Wdh. × kg). Dunkler Punkt = Stufenwechsel.</p>
             <div data-exchart class="mt-8"></div>
           </section>
         </div>
@@ -80,6 +80,7 @@ export function render(root) {
       if (streak.jokerDays.includes(id)) return { kind: 'joker' };
       return { kind: 'none' };
     },
+    isMarked: (id) => workoutIdForDate(id, store.state.profile?.programStart) === 'sonntag',
   });
 
   // Minuten pro Woche (letzte 12 Wochen)

@@ -289,8 +289,8 @@ export function createFigureSVG(anim, opts = {}) {
   const svg = el('svg', { viewBox: '0 0 200 200', role: 'img', 'aria-label': opts.label || 'Übungsanimation' });
   const defs = el('defs', {}, svg);
   const lg = el('linearGradient', { id: `${id}g`, x1: 0, y1: 0, x2: 1, y2: 1 }, defs);
-  el('stop', { offset: '0%', 'stop-color': '#4F46E5' }, lg);
-  el('stop', { offset: '100%', 'stop-color': '#7C3AED' }, lg);
+  el('stop', { offset: '0%', 'stop-color': '#F97316' }, lg);
+  el('stop', { offset: '100%', 'stop-color': '#DC4A0B' }, lg);
   const propsG = el('g', {}, svg);
   drawProps(propsG, anim.props || {});
 

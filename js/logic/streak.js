@@ -5,10 +5,11 @@ import { addDays, mondayOf } from './dates.js';
 
 /**
  * Berechnet die Serie bis einschließlich `today`.
- * Regeln: 1 Joker pro Woche (Mo–So), wird automatisch für einen verpassten Tag eingesetzt,
+ * Regeln: 1 Joker pro Woche, wird automatisch für einen verpassten Tag eingesetzt,
  * solange eine Serie läuft. Heute ist bis Mitternacht offen.
+ * weekStart(id) liefert den ersten Tag der Woche (Standard: Montag; in der App: Programmstart-Wochentag).
  */
-export function computeStreak(doneDates, today) {
+export function computeStreak(doneDates, today, weekStart = mondayOf) {
   const done = new Set([...doneDates].filter((d) => d <= today));
   const sorted = [...done].sort();
   const empty = {
@@ -31,7 +32,7 @@ export function computeStreak(doneDates, today) {
     } else if (d === today) {
       // heute noch offen
     } else {
-      const wk = mondayOf(d);
+      const wk = weekStart(d);
       if (streak > 0 && !jokerWeeks.has(wk)) {
         jokerWeeks.add(wk);
         jokerDays.push(d);
@@ -49,7 +50,7 @@ export function computeStreak(doneDates, today) {
     jokerDays,
     missedDays,
     jokerWeeks: [...jokerWeeks],
-    jokerUsedThisWeek: jokerWeeks.has(mondayOf(today)),
+    jokerUsedThisWeek: jokerWeeks.has(weekStart(today)),
     breaks,
     firstDate: sorted[0],
     todayDone: done.has(today),
@@ -66,10 +67,10 @@ export function dayStatus(id, today, done, streakResult) {
   return 'missed';
 }
 
-/** Gab es eine komplette Woche (Mo–So) mit 7 Trainingstagen ohne Joker? */
-export function hasPerfectWeek(doneDates, today) {
+/** Gab es eine komplette Woche (7 Tage ab Wochenbeginn) mit 7 Trainingstagen ohne Joker? */
+export function hasPerfectWeek(doneDates, today, weekStart = mondayOf) {
   const done = new Set(doneDates);
-  const mondays = new Set([...done].map(mondayOf));
+  const mondays = new Set([...done].map(weekStart));
   for (const mo of mondays) {
     if (addDays(mo, 6) > today) continue;
     let all = true;

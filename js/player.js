@@ -245,7 +245,7 @@ class Player {
 
   ring(inner) {
     return `<div class="p-ring-wrap">
-      <svg viewBox="0 0 120 120"><defs><linearGradient id="ringGrad" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${this.plan.calm ? '#14B8A6' : '#4F46E5'}"/><stop offset="1" stop-color="${this.plan.calm ? '#6366F1' : '#7C3AED'}"/></linearGradient></defs>
+      <svg viewBox="0 0 120 120"><defs><linearGradient id="ringGrad" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${this.plan.calm ? '#14B8A6' : '#F97316'}"/><stop offset="1" stop-color="${this.plan.calm ? '#0EA5E9' : '#DC4A0B'}"/></linearGradient></defs>
         <circle class="p-ring-bg" cx="60" cy="60" r="54" fill="none" stroke-width="9"/>
         <circle class="p-ring-fg" cx="60" cy="60" r="54" fill="none" stroke-width="9" stroke-linecap="round" stroke-dasharray="${RING_C.toFixed(1)}" stroke-dashoffset="0"/>
       </svg>
@@ -269,14 +269,14 @@ class Player {
           <div class="p-name">${esc(n ? n.name : '')}</div>
           <p class="p-stage">${esc(pickQuote('start', Date.now() / 86400000))}</p>
           ${this.ring('<span class="p-big" data-live="big">5</span><span class="p-unit">Bereit?</span>')}
-          ${this.plan.notes.map((t) => `<span class="chip indigo">${esc(t)}</span>`).join(' ')}
+          ${this.plan.notes.map((t) => `<span class="chip accent">${esc(t)}</span>`).join(' ')}
         </div>`;
     }
     if (s.kind === 'work') {
       const ex = EXERCISE_MAP[s.exId];
       const hints = [];
-      if (s.tempo) hints.push(`<span class="chip indigo">⏱ ${esc(s.tempo)}</span>`);
-      if (s.hintTempo) hints.push(`<span class="chip indigo">⏱ ${esc(s.hintTempo)}</span>`);
+      if (s.tempo) hints.push(`<span class="chip accent">⏱ ${esc(s.tempo)}</span>`);
+      if (s.hintTempo) hints.push(`<span class="chip accent">⏱ ${esc(s.hintTempo)}</span>`);
       if (s.amrap) hints.push(`<span class="chip flame">🔥 Bis kurz vor Muskelversagen · ${AMRAP_TEXT}</span>`);
       if (s.perSide && s.mode === 'reps') hints.push('<span class="chip">Eingabe pro Seite</span>');
       if (this.plan.calm) hints.push('<span class="chip">🌿 Ruhig atmen</span>');
@@ -461,6 +461,7 @@ class Player {
     const { frac } = this.workStats();
     const completed = reachedEnd || frac >= COUNT_THRESHOLD;
     this.root.classList.remove('rest-mode', 'calm');
+    this.root.classList.add('done-mode');
     this.root.innerHTML = '<div class="loading"><div class="spinner"></div></div>';
     let summary;
     try {

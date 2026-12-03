@@ -138,3 +138,15 @@ test('Rettungsring: feste Varianten, keine Progression', () => {
   assert.equal(p.feedback.length, 0);
   assert.ok(workSteps(p.steps).every((s) => !s.progression && s.mode === 'time'));
 });
+
+test('Plan beginnt am Starttag statt am Montag', () => {
+  const wed = '2026-12-02'; // Mittwoch
+  assert.equal(workoutIdForDate(wed, wed), 'push');
+  assert.equal(workoutIdForDate(addDays(wed, 1), wed), 'beine');
+  assert.equal(workoutIdForDate(addDays(wed, 6), wed), 'sonntag'); // Wochenfinale an Tag 7 (Dienstag)
+  assert.equal(workoutIdForDate(addDays(wed, 7), wed), 'push');
+  assert.equal(workoutIdForDate(addDays(wed, -1), wed), 'sonntag');
+  // Bestehende Profile mit Montag als Start: unverändert
+  assert.equal(workoutIdForDate('2026-12-07', START), workoutIdForDate('2026-12-07'));
+  assert.equal(workoutIdForDate('2026-12-07'), 'push');
+});

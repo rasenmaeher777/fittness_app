@@ -65,6 +65,14 @@ export function createFirestoreBackend(fb, uid) {
     async deleteToken(id) {
       await deleteDoc(doc(userRef, 'fcmTokens', id));
     },
+    /** Profil, Workouts und Körpergewicht löschen (Push-Tokens des Geräts bleiben). */
+    async resetAll() {
+      for (const sub of ['sessions', 'bodyweight']) {
+        const snap = await getDocs(collection(userRef, sub));
+        await Promise.all(snap.docs.map((d) => deleteDoc(d.ref)));
+      }
+      await deleteDoc(userRef);
+    },
   };
 }
 
@@ -117,6 +125,6 @@ export function createLocalBackend() {
     },
     async saveToken() { /* lokal ohne Push */ },
     async deleteToken() {},
-    reset() { storage.remove(LOCAL_KEY); },
+    async resetAll() { storage.remove(LOCAL_KEY); },
   };
 }

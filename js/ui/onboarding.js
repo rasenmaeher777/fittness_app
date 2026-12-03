@@ -11,15 +11,15 @@ import * as store from '../store.js';
 export function installGuideHtml() {
   if (isIOS()) {
     return `<ol class="install-guide mt-16">
-      <li>Öffne Momentum in <b>Safari</b>.</li>
+      <li>Öffne Leibesertüchtigung in <b>Safari</b>.</li>
       <li>Tippe auf <span class="share-ic">${ICONS.share}</span> <b>Teilen</b>.</li>
       <li>Wähle <b>„Zum Home-Bildschirm“</b>.</li>
-      <li>Öffne Momentum vom Home-Bildschirm und melde dich einmal neu an.</li></ol>`;
+      <li>Öffne Leibesertüchtigung vom Home-Bildschirm und melde dich einmal neu an.</li></ol>`;
   }
   return `<ol class="install-guide mt-16">
     <li><b>Safari (Mac):</b> Menü Ablage → „Zum Dock hinzufügen“.</li>
     <li><b>Chrome:</b> Installieren-Symbol rechts in der Adressleiste.</li>
-    <li>Momentum aus dem Dock öffnen und anmelden.</li></ol>`;
+    <li>Leibesertüchtigung aus dem Dock öffnen und anmelden.</li></ol>`;
 }
 
 export function render(root, { onDone }) {
@@ -36,20 +36,20 @@ export function render(root, { onDone }) {
   const preview = () => {
     const p = pairLevels(draft.settings);
     const e = singleLevels(draft.settings);
-    return `<p class="label mt-16">Paar (zwei Hanteln)</p><div class="weights-preview">${p.map((l) => `<span class="chip indigo">${formatKg(l.kg)}</span>`).join('')}</div>
+    return `<p class="label mt-16">Paar (zwei Hanteln)</p><div class="weights-preview">${p.map((l) => `<span class="chip accent">${formatKg(l.kg)}</span>`).join('')}</div>
       <p class="label mt-12">Einzeln (eine Hantel)</p><div class="weights-preview">${e.map((l) => `<span class="chip">${formatKg(l.kg)}</span>`).join('')}</div>`;
   };
 
   const steps = [
-    () => `<h1>Willkommen bei Momentum 👋</h1>
+    () => `<h1>Willkommen bei Leibesertüchtigung 👋</h1>
       <p class="muted mt-8">Jeden Tag ein bisschen stärker. So läuft's:</p>
       <div class="principles mt-16">
         <div class="principle"><div class="ic">⏱</div><div><b>Täglich kurz</b><p class="small muted">15–20 Minuten zuhause, mit deinen Hanteln und Möbeln.</p></div></div>
-        <div class="principle"><div class="ic">☀️</div><div><b>Sonntag länger</b><p class="small muted">Eine Ganzkörper-Session mit doppelten XP.</p></div></div>
+        <div class="principle"><div class="ic">🏁</div><div><b>Tag 7: Wochenfinale</b><p class="small muted">Eine längere Ganzkörper-Session mit doppelten XP. Dein Plan startet heute mit Tag 1.</p></div></div>
         <div class="principle"><div class="ic">🛡</div><div><b>Ein Joker pro Woche</b><p class="small muted">Ein verpasster Tag pro Woche reißt deine Serie nicht.</p></div></div>
         <div class="principle"><div class="ic">📈</div><div><b>Stufen steigen automatisch</b><p class="small muted">Schaffst du alle Sätze am oberen Ende, geht's eine Stufe hoch.</p></div></div>
       </div>`,
-    () => `<h1>Deine Hanteln</h1><p class="muted mt-8">Daraus berechnet Momentum alle möglichen Gewichte.</p>
+    () => `<h1>Deine Hanteln</h1><p class="muted mt-8">Daraus berechnet Leibesertüchtigung alle möglichen Gewichte.</p>
       <div class="card mt-16">
         <div class="setting"><div class="txt"><b>Leere Stange</b><span>kg pro Stange</span></div><input class="input" style="width:96px" type="number" step="0.1" inputmode="decimal" data-f="barWeight" value="${draft.settings.barWeight}"></div>
         <div class="setting"><div class="txt"><b>Scheiben 2,5 kg</b></div><input class="input" style="width:96px" type="number" min="0" data-p="2.5" value="${draft.settings.plates['2.5']}"></div>
@@ -62,7 +62,7 @@ export function render(root, { onDone }) {
         <div class="list-item"><div class="txt"><b>${esc(e.name)}</b><span data-lbl="${e.id}">${esc(stageLabel(e.id, draft.levels[e.id], draft.settings))}</span></div>
         <div class="stepper"><button data-lv="${e.id}" data-d="-1" aria-label="Leichter">−</button><button data-lv="${e.id}" data-d="1" aria-label="Schwerer">+</button></div></div>`).join('')}
       </div></div>`,
-    () => `<h1>Erinnerungen</h1><p class="muted mt-8">Momentum erinnert dich nur, wenn du an dem Tag noch nicht trainiert hast.</p>
+    () => `<h1>Erinnerungen</h1><p class="muted mt-8">Leibesertüchtigung erinnert dich nur, wenn du an dem Tag noch nicht trainiert hast.</p>
       <div class="card mt-16">
         <div class="setting"><div class="txt"><b>Erinnerung 1</b></div><input class="input" type="time" data-t="reminderFirst" value="${draft.settings.reminderFirst}"></div>
         <div class="setting"><div class="txt"><b>Erinnerung 2</b><span>Nur wenn's noch offen ist</span></div><input class="input" type="time" data-t="reminderSecond" value="${draft.settings.reminderSecond}"></div>
@@ -70,7 +70,7 @@ export function render(root, { onDone }) {
       ${store.state.mode === 'local' ? '<p class="notice mt-16">Im lokalen Modus gibt es keine Push-Erinnerungen. Melde dich dafür mit Google an.</p>'
         : isStandalone() && pushSupported()
           ? '<button class="btn btn-primary btn-block mt-16" data-push>🔔 Benachrichtigungen aktivieren</button>'
-          : `<div class="card mt-16"><h3>Erst installieren</h3><p class="small muted mt-8">Benachrichtigungen funktionieren, wenn Momentum als App installiert ist. Das kannst du auch später im Profil machen.</p>${installGuideHtml()}</div>`}`,
+          : `<div class="card mt-16"><h3>Erst installieren</h3><p class="small muted mt-8">Benachrichtigungen funktionieren, wenn Leibesertüchtigung als App installiert ist. Das kannst du auch später im Profil machen.</p>${installGuideHtml()}</div>`}`,
   ];
 
   const draw = () => {

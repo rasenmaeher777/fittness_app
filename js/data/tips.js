@@ -50,8 +50,8 @@ export const TIPS = [
   { cat: 'essen', text: 'Olivenöl über Salat oder Nudeln bringt extra Energie ohne mehr Volumen.' },
   { cat: 'erholung', text: 'Nach einem harten Tag hilft ruhiges Dehnen beim Runterkommen.' },
   { cat: 'training', text: 'Der Joker ist für echte Ausnahmen da. Der Rettungsring ist fast immer die bessere Wahl.' },
-  { cat: 'essen', text: 'Ein Bananenbrot mit Erdnussbutter vor dem Training gibt Energie für die Sonntags-Session.' },
-  { cat: 'training', text: 'Sonntags hast du mehr Zeit: Nimm dir die Pausen, die im Plan stehen, und gib in den Sätzen alles.' },
+  { cat: 'essen', text: 'Ein Bananenbrot mit Erdnussbutter vor dem Training gibt Energie für das Wochenfinale.' },
+  { cat: 'training', text: 'Das Wochenfinale ist länger: Nimm dir die Pausen, die im Plan stehen, und gib in den Sätzen alles.' },
   { cat: 'essen', text: 'Wer zunehmen will, darf öfter essen. Hunger musst du nicht abwarten.' },
   { cat: 'motivation', text: 'Ein schlechtes Workout ist besser als kein Workout. Die Serie dankt es dir.' },
 ];

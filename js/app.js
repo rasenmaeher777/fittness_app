@@ -12,6 +12,7 @@ import * as today from './ui/today.js';
 import * as plan from './ui/plan.js';
 import * as progress from './ui/progress.js';
 import * as profile from './ui/profile.js';
+import * as settingsView from './ui/settings.js';
 import * as library from './ui/library.js';
 import * as onboarding from './ui/onboarding.js';
 import * as login from './ui/login.js';
@@ -26,11 +27,12 @@ const TABS = [
   { route: 'plan', label: 'Plan', icon: ICONS.plan },
   { route: 'fortschritt', label: 'Fortschritt', icon: ICONS.progress },
   { route: 'profil', label: 'Profil', icon: ICONS.profile },
+  { route: 'einstellungen', label: 'Einstellungen', icon: ICONS.settings, iconOnlyMobile: true },
 ];
 
 function renderTabbar(active) {
-  tabbar.innerHTML = `<div class="brand"><img src="icons/icon-192.png" alt="">Momentum</div>${TABS.map((t) => `
-    <a class="tab ${t.route === active ? 'active' : ''}" href="#/${t.route}" ${t.route === active ? 'aria-current="page"' : ''}>${t.icon}<span>${t.label}</span></a>`).join('')}`;
+  tabbar.innerHTML = `<div class="brand"><img src="icons/icon-192.png" alt=""><span>Leibes&shy;ertüchtigung</span></div>${TABS.map((t) => `
+    <a class="tab ${t.route === active ? 'active' : ''}" href="#/${t.route}" ${t.route === active ? 'aria-current="page"' : ''} aria-label="${t.label}">${t.icon}<span class="${t.iconOnlyMobile ? 'label-desk' : ''}">${t.label}</span></a>`).join('')}`;
 }
 
 function showChrome(on) {
@@ -54,7 +56,7 @@ function route() {
   }
   const hash = location.hash.replace(/^#\/?/, '') || 'heute';
   const [r, arg] = hash.split('/');
-  const tab = ['heute', 'plan', 'fortschritt', 'profil'].includes(r) ? r : r === 'bibliothek' || r === 'dev' ? 'profil' : 'heute';
+  const tab = TABS.some((t) => t.route === r) ? r : r === 'bibliothek' ? 'profil' : r === 'dev' ? 'einstellungen' : 'heute';
   showChrome(true);
   renderTabbar(tab);
   window.scrollTo(0, 0);
@@ -62,7 +64,8 @@ function route() {
     switch (r) {
       case 'plan': plan.render(view); break;
       case 'fortschritt': progress.render(view); break;
-      case 'profil': profile.render(view, { onSignOut: signOut }); break;
+      case 'profil': profile.render(view); break;
+      case 'einstellungen': settingsView.render(view, { onSignOut: signOut, onReset: () => { location.hash = '#/heute'; route(); } }); break;
       case 'bibliothek': arg ? library.renderDetail(view, arg) : library.renderList(view); break;
       case 'dev': dev.render(view); break;
       default: today.render(view);
@@ -140,7 +143,7 @@ document.addEventListener('visibilitychange', () => {
 
 window.addEventListener('momentum:push', (e) => {
   const n = e.detail || {};
-  toast(`${n.title || 'Momentum'} – ${n.body || ''}`, { duration: 5000 });
+  toast(`${n.title || 'Leibesertüchtigung'} – ${n.body || ''}`, { duration: 5000 });
 });
 
 async function boot() {

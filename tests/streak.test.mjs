@@ -97,3 +97,18 @@ test('Perfekte Woche und Flammen-Stufen', () => {
   assert.equal(flameTier(7), 2);
   assert.equal(flameTier(100), 5);
 });
+
+test('Woche am Programmstart ausgerichtet (Joker pro Programmwoche)', async () => {
+  const { weekStartOf } = await import('../js/logic/dates.js');
+  const start = '2026-12-02'; // Mittwoch
+  assert.equal(weekStartOf('2026-12-02', start), '2026-12-02');
+  assert.equal(weekStartOf('2026-12-08', start), '2026-12-02');
+  assert.equal(weekStartOf('2026-12-09', start), '2026-12-09');
+  assert.equal(weekStartOf('2026-12-01', start), '2026-11-25');
+  assert.equal(weekStartOf('2026-12-03'), '2026-11-30'); // ohne Anker: Montag
+  const ws = (d) => weekStartOf(d, start);
+  // Verpasst: So 6.12. und Mo 7.12. → verschiedene Kalenderwochen, aber dieselbe Programmwoche (Mi–Di)
+  const done = new Set(['2026-12-02', '2026-12-03', '2026-12-04', '2026-12-05', '2026-12-08']);
+  assert.equal(computeStreak(done, '2026-12-08').current, 5); // Kalenderwochen: beide Tage per Joker gedeckt
+  assert.equal(computeStreak(done, '2026-12-08', ws).current, 1); // Programmwoche: nur ein Joker → Serie reißt
+});

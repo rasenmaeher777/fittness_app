@@ -31,8 +31,17 @@ export function programInfo(programStart, today) {
   return { days, weekIndex, weekInCycle, cycle, phase, deload, intro };
 }
 
-export function workoutIdForDate(dateId) {
-  return WEEK_PLAN[weekday(dateId)];
+/**
+ * Workout eines Tages. Der Wochenplan beginnt am Programmstart (Tag 1 = Push)
+ * und wiederholt sich alle 7 Tage. Ohne Programmstart: Montag = Tag 1.
+ */
+export function programDay(dateId, programStart) {
+  if (!programStart) return weekday(dateId);
+  return (((diffDays(dateId, programStart)) % 7) + 7) % 7;
+}
+
+export function workoutIdForDate(dateId, programStart) {
+  return WEEK_PLAN[programDay(dateId, programStart)];
 }
 
 // ---------------------------------------------------------------------------

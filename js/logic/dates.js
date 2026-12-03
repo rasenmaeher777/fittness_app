@@ -53,6 +53,15 @@ export function mondayOf(id) {
   return addDays(id, -weekday(id));
 }
 
+/**
+ * Erster Tag der 7-Tage-Woche, die an `anchor` ausgerichtet ist (z. B. Programmstart).
+ * Ohne Anker: Montag der Kalenderwoche.
+ */
+export function weekStartOf(id, anchor) {
+  if (!anchor) return mondayOf(id);
+  return addDays(id, -((((diffDays(id, anchor)) % 7) + 7) % 7));
+}
+
 /** ISO-Kalenderwoche als "YYYY-Www". */
 export function isoWeekKey(id) {
   const thursday = addDays(id, 3 - weekday(id));

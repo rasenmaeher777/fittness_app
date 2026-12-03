@@ -1,7 +1,7 @@
 // Demo-Daten für die Diagramme (nur im Speicher, wird NIE nach Firestore geschrieben).
 
 import { addDays, weekday } from './logic/dates.js';
-import { WEEK_PLAN } from './data/workouts.js';
+import { workoutIdForDate } from './logic/program.js';
 
 function rng(seed) {
   let s = seed >>> 0;
@@ -11,7 +11,7 @@ function rng(seed) {
   };
 }
 
-export function makeDemoData(today, levels) {
+export function makeDemoData(today, levels, programStart) {
   const rand = rng(42);
   const sessions = [];
   const bodyweight = [];
@@ -23,7 +23,7 @@ export function makeDemoData(today, levels) {
     const wd = weekday(date);
     const r = rand();
     if (r < 0.08) continue; // verpasst
-    const workoutId = r < 0.13 ? 'rettungsring' : WEEK_PLAN[wd];
+    const workoutId = r < 0.13 ? 'rettungsring' : workoutIdForDate(date, programStart);
     const dur = workoutId === 'rettungsring' ? 480 : workoutId === 'sonntag' ? 2500 + rand() * 400 : workoutId === 'mobility' ? 820 : 1150 + rand() * 300;
     const sets = [];
     for (const [ex, base] of Object.entries(progress)) {

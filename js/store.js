@@ -1,7 +1,7 @@
 // App-Zustand und Abläufe (Workout abschließen, Feedback, Einstellungen).
 // Die reine Logik steckt in js/logic/*, hier wird sie mit den Daten verbunden.
 
-import { todayId, zonedParts, addDays, diffDays, mondayOf } from './logic/dates.js';
+import { todayId, zonedParts, addDays, diffDays, weekStartOf } from './logic/dates.js';
 import { programInfo, workoutIdForDate, buildWorkout, stepStage, levelFor } from './logic/program.js';
 import { computeStreak, hasPerfectWeek } from './logic/streak.js';
 import { evaluateReps, evaluateFeedback, pushHistory, groupRepSets } from './logic/progression.js';
@@ -11,7 +11,7 @@ import { BADGES } from './data/badges.js';
 import { storage } from './util.js';
 import { makeDemoData } from './demo.js';
 
-export const APP_VERSION = '1.0.0';
+export const APP_VERSION = '1.2.0';
 
 export const DEFAULT_SETTINGS = Object.freeze({
   barWeight: 5.6,
@@ -56,6 +56,11 @@ export function settings() {
 }
 export function tz() { return settings().timezone || 'Europe/Berlin'; }
 export function levels() { return { ...defaultLevels(), ...(state.profile?.levels || {}) }; }
+/** Erster Tag einer Programmwoche (am Wochentag des Programmstarts ausgerichtet). */
+export function weekStart() {
+  const anchor = state.profile?.programStart || null;
+  return (id) => weekStartOf(id, anchor);
+}
 export function stats() { return { ...EMPTY_STATS, ...(state.profile?.stats || {}) }; }
 export function sessions() {
   if (state.demo) return demoData().sessions;
@@ -68,7 +73,7 @@ export function bodyweight() {
 
 let demoCache = null;
 function demoData() {
-  if (!demoCache) demoCache = makeDemoData(state.today, levels());
+  if (!demoCache) demoCache = makeDemoData(state.today, levels(), state.profile?.programStart);
   return demoCache;
 }
 export function setDemo(on) {
@@ -86,13 +91,13 @@ export function doneDates() {
 export function recompute() {
   state.today = todayId(tz());
   state.info = programInfo(state.profile?.programStart || state.today, state.today);
-  state.streak = computeStreak(doneDates(), state.today);
+  state.streak = computeStreak(doneDates(), state.today, weekStart());
 }
 
 export function todaysWorkoutId() {
   const swap = storage.get('momentum.swap');
   if (swap && swap.date === state.today && swap.workoutId) return swap.workoutId;
-  return workoutIdForDate(state.today);
+  return workoutIdForDate(state.today, state.profile?.programStart);
 }
 export function setSwap(workoutId) {
   storage.set('momentum.swap', { date: state.today, workoutId });
@@ -156,7 +161,7 @@ export async function finishOnboarding({ settings: s, levels: lv }) {
   const today = todayId(s.timezone || 'Europe/Berlin');
   const data = {
     displayName: (state.user?.displayName || '').slice(0, 100),
-    programStart: mondayOf(today),
+    programStart: today, // Plan beginnt am Tag, an dem du loslegst
     onboardingDone: true,
     settings: { ...DEFAULT_SETTINGS, ...s },
     stats: { ...EMPTY_STATS },
@@ -177,6 +182,29 @@ export async function saveSettings(partial) {
   demoCache = null;
   recompute();
   emit();
+}
+
+/** Plan ab heute neu beginnen (Tag 1, Woche 1). Stufen, XP und Verlauf bleiben. */
+export async function restartProgram() {
+  const today = todayId(tz());
+  state.profile.programStart = today;
+  await state.db.saveProfile({ programStart: today });
+  storage.remove('momentum.swap');
+  demoCache = null;
+  recompute();
+  emit();
+}
+
+/** Löscht Profil, Workouts und Körpergewicht. Danach startet das Onboarding neu. */
+export async function resetAllData() {
+  await state.db.resetAll();
+  for (const k of ['momentum.swap', 'momentum.bwAsk', 'momentum.player.v1', 'momentum.progressEx', 'momentum.demo']) storage.remove(k);
+  state.profile = null;
+  state.realSessions = [];
+  state.realBodyweight = [];
+  state.demo = false;
+  demoCache = null;
+  recompute();
 }
 
 export async function setLevel(exId, idx) {
@@ -261,7 +289,7 @@ export async function completeWorkout(run) {
   // Serie nach diesem Workout
   const doneAfter = doneDates();
   if (run.completed) doneAfter.add(date);
-  const streakAfter = computeStreak(doneAfter, state.today);
+  const streakAfter = computeStreak(doneAfter, state.today, weekStart());
 
   const st = stats();
   const pushups = sets.filter((x) => PUSHUP_IDS.has(x.exerciseId) && x.reps).reduce((a, x) => a + x.reps * (x.side ? 2 : 1), 0);
@@ -287,7 +315,7 @@ export async function completeWorkout(run) {
       totalWorkouts: newStats.totalWorkouts,
       currentStreak: streakAfter.current,
       longestStreak: newStats.longestStreak,
-      perfectWeek: hasPerfectWeek(doneAfter, state.today),
+      perfectWeek: hasPerfectWeek(doneAfter, state.today, weekStart()),
       sundaySessions: newStats.sundaySessions,
       levelUpsTotal: newStats.levelUpsTotal,
       totalPushups: newStats.totalPushups,
@@ -395,7 +423,7 @@ export async function awardBadgeCheckOnStart() {
   const st = stats();
   const ctx = {
     totalWorkouts: st.totalWorkouts, currentStreak: state.streak.current, longestStreak: Math.max(st.longestStreak, state.streak.longest),
-    perfectWeek: hasPerfectWeek(doneDates(), state.today), sundaySessions: st.sundaySessions, levelUpsTotal: st.levelUpsTotal,
+    perfectWeek: hasPerfectWeek(doneDates(), state.today, weekStart()), sundaySessions: st.sundaySessions, levelUpsTotal: st.levelUpsTotal,
     totalPushups: st.totalPushups, totalKg: st.totalKg, finishHour: null,
     comeback: state.streak.breaks > 0 && state.streak.current >= 7, rescueUsed: false,
     daysSinceStart: state.profile.programStart ? diffDays(state.today, state.profile.programStart) : 0,

@@ -9,7 +9,7 @@
 import { initializeApp, cert } from 'firebase-admin/app';
 import { getFirestore } from 'firebase-admin/firestore';
 import { getMessaging } from 'firebase-admin/messaging';
-import { zonedParts, timeToMinutes, addDays } from '../js/logic/dates.js';
+import { zonedParts, timeToMinutes, addDays, weekStartOf } from '../js/logic/dates.js';
 import { programInfo, workoutIdForDate, buildWorkout } from '../js/logic/program.js';
 import { computeStreak } from '../js/logic/streak.js';
 
@@ -33,7 +33,7 @@ const FIRST = [
   ['Dein Training ruft', 'Heute steht {workout} an. Serie: {streak}.'],
   ['Kurz und knackig?', '{min} Min {workout}. Du schaffst das.'],
   ['Hey, Sportler 👋', 'Bock auf {workout}? Deine Serie steht bei {streak}.'],
-  ['Momentum-Zeit ⏱', '{workout} · {min} Min. Musik an und los.'],
+  ['Zeit für Leibesertüchtigung ⏱', '{workout} · {min} Min. Musik an und los.'],
   ['Kleiner Schritt, großer Effekt', 'Heute: {workout}. Halt deine {streak} am Leben.'],
   ['Dein zukünftiges Ich wartet', '{min} Minuten {workout} – mehr braucht es heute nicht.'],
   ['Ready? 💥', '{workout} ist dran. Serie: {streak}.'],
@@ -100,7 +100,7 @@ async function main() {
     let stateUpdate = null;
 
     if (test) {
-      message = { title: 'Test von Momentum 🔔', body: 'Wenn du das liest, funktionieren deine Erinnerungen.' };
+      message = { title: 'Test von Leibesertüchtigung 🔔', body: 'Wenn du das liest, funktionieren deine Erinnerungen.' };
     } else {
       const doneSnap = await userDoc.ref.collection('sessions').where('date', '==', today).where('completed', '==', true).limit(1).get();
       if (!doneSnap.empty) { skipped += 1; continue; }
@@ -120,13 +120,13 @@ async function main() {
       const since = addDays(today, -120);
       const recent = await userDoc.ref.collection('sessions').where('date', '>=', since).get();
       const doneDates = new Set(recent.docs.map((d) => d.data()).filter((d) => d.completed).map((d) => d.date));
-      const sr = computeStreak(doneDates, today);
+      const sr = computeStreak(doneDates, today, (d) => weekStartOf(d, u.programStart));
       const st = u.stats || {};
       let streak = sr.current;
       if (sr.firstDate === since && st.currentStreak > streak) streak = st.currentStreak;
       const streakTxt = streak === 1 ? '1 Tag' : `${streak} Tage`;
 
-      const workoutId = workoutIdForDate(today);
+      const workoutId = workoutIdForDate(today, u.programStart);
       const plan = buildWorkout(workoutId, {
         info: programInfo(u.programStart || today, today),
         levels: u.levels || {},

@@ -2,7 +2,7 @@
   "name": "momentum",
   "private": true,
   "type": "module",
-  "description": "Momentum – persönliche Fitness-WebApp. Kein Build-Schritt; diese Datei dient nur den Tests.",
+  "description": "Leibesertüchtigung – persönliche Fitness-WebApp. Kein Build-Schritt; diese Datei dient nur den Tests.",
   "scripts": {
     "test": "node --test tests/",
     "serve": "python3 -m http.server 8080"

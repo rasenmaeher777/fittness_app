@@ -83,7 +83,7 @@ export const WORKOUTS = {
     feedback: ['enge_liegestuetze', 'pike_liegestuetze', 'zirkel_gewicht'],
   },
   sonntag: {
-    id: 'sonntag', name: 'Sonntags-Session', kind: 'sunday', focus: ['Ganzkörper'], phaseBlockA: true, sunday: true,
+    id: 'sonntag', name: 'Wochenfinale', kind: 'sunday', focus: ['Ganzkörper'], phaseBlockA: true, sunday: true,
     warmup: [t('hampelmann', 60), t('inchworm', 45), ps('weltbeste_dehnung', 30), t('kniebeuge_kg', 45), t('armkreisen', 30)],
     blocks: [
       { id: 'A', type: 'superset', rounds: 3, rest: 30, roundRest: 60, items: [{ ex: 'goblet_squat' }, { ex: 'liegestuetze' }] },
@@ -113,7 +113,7 @@ export const WORKOUTS = {
   },
 };
 
-/** Workout je Wochentag (0 = Montag). */
+/** Workout je Programmtag (0 = Tag 1 = der Wochentag, an dem du gestartet bist). */
 export const WEEK_PLAN = ['push', 'beine', 'mobility', 'pull', 'beine_rumpf', 'pump', 'sonntag'];
 
 export const WORKOUT_LIST = WEEK_PLAN.map((id) => WORKOUTS[id]);

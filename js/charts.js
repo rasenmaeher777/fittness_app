@@ -62,13 +62,13 @@ export function barChart(container, data, { unit = '', height = 190 } = {}) {
     return `<rect class="bar" x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${(bw * 0.64).toFixed(1)}" height="${Math.max(0, h).toFixed(1)}" rx="4" fill="url(#${id})" style="animation-delay:${i * 25}ms" data-tip="${esc(d.tip || `${fmt(d.value)} ${unit}`)}"/>${label}`;
   }).join('');
   container.innerHTML = `<div class="chart-box"><svg class="chart chart-anim" viewBox="0 0 ${W} ${H}" role="img" aria-label="Balkendiagramm">
-    <defs><linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7C3AED"/><stop offset="1" stop-color="#4F46E5"/></linearGradient></defs>
+    <defs><linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FB923C"/><stop offset="1" stop-color="#EA580C"/></linearGradient></defs>
     <g class="grid">${g}</g>${bars}</svg></div>`;
   attachTips(container.querySelector('.chart-box'));
 }
 
 /** Liniendiagramm. points: [{label, value, tip, marker}] */
-export function lineChart(container, points, { unit = '', height = 190, decimals = 0, color = '#4F46E5', minZero = false } = {}) {
+export function lineChart(container, points, { unit = '', height = 190, decimals = 0, color = '#EA580C', minZero = false } = {}) {
   if (!points.length) { container.innerHTML = '<p class="empty">Noch keine Daten.</p>'; return; }
   const W = 340;
   const H = height;
@@ -97,7 +97,7 @@ export function lineChart(container, points, { unit = '', height = 190, decimals
   const labels = points.map((p, i) => (i % step === 0 || i === points.length - 1 ? `<text x="${X(i)}" y="${H - 7}" text-anchor="middle">${esc(p.label)}</text>` : '')).join('');
   const dots = points.map((p, i) => {
     const big = p.marker;
-    return `<circle cx="${X(i).toFixed(1)}" cy="${Y(p.value).toFixed(1)}" r="${big ? 6 : 3.5}" fill="${big ? '#FF6B2C' : '#fff'}" stroke="${big ? '#fff' : color}" stroke-width="${big ? 2 : 2}" data-tip="${esc(p.tip || `${fmt(p.value, decimals)} ${unit}`)}"/>
+    return `<circle cx="${X(i).toFixed(1)}" cy="${Y(p.value).toFixed(1)}" r="${big ? 6 : 3.5}" fill="${big ? '#111827' : '#fff'}" stroke="${big ? '#fff' : color}" stroke-width="${big ? 2 : 2}" data-tip="${esc(p.tip || `${fmt(p.value, decimals)} ${unit}`)}"/>
       <circle cx="${X(i).toFixed(1)}" cy="${Y(p.value).toFixed(1)}" r="14" fill="transparent" data-tip="${esc(p.tip || `${fmt(p.value, decimals)} ${unit}`)}"/>`;
   }).join('');
   container.innerHTML = `<div class="chart-box"><svg class="chart chart-anim" viewBox="0 0 ${W} ${H}" role="img" aria-label="Liniendiagramm">
@@ -111,7 +111,7 @@ export function lineChart(container, points, { unit = '', height = 190, decimals
  * Kalender-Heatmap im GitHub-Stil. Wochen als Spalten (Mo oben).
  * statusOf(id) → { kind: 'done'|'joker'|'none'|'future', minutes }
  */
-export function heatmap(container, { from, to, statusOf }) {
+export function heatmap(container, { from, to, statusOf, isMarked = (id) => weekday(id) === 6 }) {
   const cell = 13;
   const gap = 3;
   const start = mondayOf(from);
@@ -148,8 +148,8 @@ export function heatmap(container, { from, to, statusOf }) {
       } else if (st.kind === 'before') {
         fill = '#F5F6FA';
       }
-      const sunday = weekday(id) === 6 && st.kind !== 'done' && st.kind !== 'joker';
-      out += `<rect x="${x}" y="${y}" width="${cell}" height="${cell}" rx="3.5" fill="${fill}" ${sunday ? 'stroke="#C7D2FE" stroke-width="1.5"' : ''} data-tip="${esc(tip)}"/>`;
+      const marked = isMarked(id) && st.kind !== 'done' && st.kind !== 'joker';
+      out += `<rect x="${x}" y="${y}" width="${cell}" height="${cell}" rx="3.5" fill="${fill}" ${marked ? 'stroke="#FDBA74" stroke-width="1.5"' : ''} data-tip="${esc(tip)}"/>`;
     }
   });
   container.innerHTML = `<div class="chart-box"><div class="heatmap-wrap"><svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="img" aria-label="Trainingskalender">${out}</svg></div></div>`;

@@ -1,7 +1,7 @@
 // Gemeinsame UI-Bausteine: Wochenleiste, Workout-Vorschau, Stufen-Steuerung.
 
 import { esc, openSheet, toast } from '../util.js';
-import { addDays, mondayOf, WEEKDAYS_SHORT } from '../logic/dates.js';
+import { addDays, weekday, WEEKDAYS_SHORT } from '../logic/dates.js';
 import { dayStatus } from '../logic/streak.js';
 import { stagePosition, stepStage, stageLabel } from '../logic/program.js';
 import { formatPerSide } from '../logic/plates.js';
@@ -11,9 +11,11 @@ import * as store from '../store.js';
 export function weekStripHtml() {
   const { today, streak } = store.state;
   const done = store.doneDates();
-  const mo = mondayOf(today);
-  return `<div class="week-strip">${WEEKDAYS_SHORT.map((d, i) => {
-    const id = addDays(mo, i);
+  // Woche beginnt am Wochentag des Programmstarts
+  const start = store.weekStart()(today);
+  return `<div class="week-strip">${Array.from({ length: 7 }, (_, i) => {
+    const id = addDays(start, i);
+    const d = WEEKDAYS_SHORT[weekday(id)];
     const st = dayStatus(id, today, done, streak);
     const sym = st === 'done' ? '✓' : st === 'joker' ? '🛡' : st === 'missed' ? '✕' : id.slice(8).replace(/^0/, '');
     return `<div class="wday"><span class="wdot ${st} ${id === today ? 'is-today today' : ''}">${sym}</span>${d}</div>`;
