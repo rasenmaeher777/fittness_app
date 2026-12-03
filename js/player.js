@@ -410,13 +410,14 @@ class Player {
     if (!s || s.kind !== 'work') return;
     const ex = EXERCISE_MAP[s.exId];
     const ausf = s.name !== ex.name && ex.leise ? ex.leise.ausfuehrung : ex.ausfuehrung;
-    openSheet(`<h2>${esc(s.name)}</h2>
+    const info = openSheet(`<h2>${esc(s.name)}</h2>
       ${s.stageLabel ? `<p class="muted mt-8">${esc(s.stageLabel)}</p>` : ''}
       <p class="section-label mt-16">So geht's</p><ul class="bullets">${ausf.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>
       ${ex.fehler.length ? `<p class="section-label mt-16">Typische Fehler</p><ul class="bullets bad">${ex.fehler.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}
       ${ex.notiz ? `<div class="notice mt-16">${ic('bulb')}<span>${esc(ex.notiz)}</span></div>` : ''}
       <p class="small faint mt-16">Bei Schmerzen abbrechen.</p>
-      <div class="sheet-actions"><button class="btn btn-primary" data-close>Alles klar</button></div>`).el.querySelector('[data-close]').addEventListener('click', (e) => e.target.closest('.modal-backdrop').remove());
+      <div class="sheet-actions"><button class="btn btn-primary" data-close>Alles klar</button></div>`);
+    info.el.querySelector('[data-close]').addEventListener('click', () => info.close());
   }
 
   askReps() {
@@ -577,16 +578,18 @@ class Player {
 
     // Abzeichen und Level-up nacheinander als Modal
     const queue = [];
-    if (sum.after.level > sum.before.level) queue.push(() => openSheet(`<div class="lvl-up"><p class="section-label">Level-up</p><div class="ring">${sum.after.level}</div><h2>${esc(sum.after.title)}</h2><p class="muted mt-8">Level ${sum.after.level} erreicht. Stark!</p><div class="sheet-actions"><button class="btn btn-primary" data-x>Weiter</button></div></div>`));
+    // Weiter zum nächsten, egal ob über „Weiter“, Kreuz, Hintergrund oder Wischen geschlossen
+    const next = { onClose: () => setTimeout(() => showNext(), 250) };
+    if (sum.after.level > sum.before.level) queue.push(() => openSheet(`<div class="lvl-up"><p class="section-label">Level-up</p><div class="ring">${sum.after.level}</div><h2>${esc(sum.after.title)}</h2><p class="muted mt-8">Level ${sum.after.level} erreicht. Stark!</p><div class="sheet-actions"><button class="btn btn-primary" data-x>Weiter</button></div></div>`, next));
     for (const b of sum.badges) {
       const bd = BADGE_MAP[b];
-      queue.push(() => openSheet(`<div class="lvl-up"><p class="section-label">Neues Abzeichen</p><div class="ring" style="font-size:58px">${bd.icon}</div><h2>${esc(bd.name)}</h2><p class="muted mt-8">${esc(bd.desc)} · +50 XP</p><div class="sheet-actions"><button class="btn btn-primary" data-x>Weiter</button></div></div>`));
+      queue.push(() => openSheet(`<div class="lvl-up"><p class="section-label">Neues Abzeichen</p><div class="ring" style="font-size:58px">${bd.icon}</div><h2>${esc(bd.name)}</h2><p class="muted mt-8">${esc(bd.desc)} · +50 XP</p><div class="sheet-actions"><button class="btn btn-primary" data-x>Weiter</button></div></div>`, next));
     }
     const showNext = () => {
       const fn = queue.shift();
       if (!fn) return;
       const s = fn();
-      s.el.querySelector('[data-x]').addEventListener('click', () => { s.close(); setTimeout(showNext, 250); });
+      s.el.querySelector('[data-x]').addEventListener('click', () => s.close());
     };
     if (queue.length) xpFill.then(() => setTimeout(showNext, levelUp ? 200 : 600));
   }

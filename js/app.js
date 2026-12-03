@@ -169,7 +169,7 @@ async function signOut() {
 store.listeners.add(() => {
   if (!playerOpen() && booted && store.state.profile?.onboardingDone) {
     // nur Screens mit sichtbaren Kennzahlen neu zeichnen, wenn kein Sheet offen ist
-    if (!document.querySelector('.modal-backdrop')) route();
+    if (!document.querySelector('.modal-backdrop:not(.closing)')) route();
   }
 });
 

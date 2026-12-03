@@ -76,16 +76,68 @@ export function toast(msg, opts = {}) {
 }
 
 // ---------- Modal / Sheet ----------
+const CLOSE_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>';
+
+/**
+ * Sheet (unten auf dem Handy, mittig am Desktop). Schließen über das Kreuz oben rechts,
+ * Tippen auf den Hintergrund, Esc oder (Handy) nach unten Wischen. opts.dismissable === false schaltet das ab.
+ */
 export function openSheet(innerHtml, opts = {}) {
-  const back = h(`<div class="modal-backdrop" role="dialog" aria-modal="true"><div class="sheet"><div class="grab"></div>${innerHtml}</div></div>`);
+  const canDismiss = opts.dismissable !== false;
+  const back = h(`<div class="modal-backdrop" role="dialog" aria-modal="true"><div class="sheet"><div class="grab" aria-hidden="true"></div>${canDismiss ? `<div class="sheet-top"><button class="sheet-x" type="button" aria-label="Schließen">${CLOSE_SVG}</button></div>` : ''}${innerHtml}</div></div>`);
   const sheet = back.querySelector('.sheet');
+  let closed = false;
+  const onKey = (e) => {
+    if (!back.isConnected) { document.removeEventListener('keydown', onKey); return; }
+    // nur das oberste Sheet reagiert
+    const open = document.querySelectorAll('.modal-backdrop:not(.closing)');
+    if (e.key === 'Escape' && open[open.length - 1] === back) close(null);
+  };
   const close = (val) => {
-    back.remove();
+    if (closed) return;
+    closed = true;
+    document.removeEventListener('keydown', onKey);
+    // Inline-Werte vom Wischen entfernen, damit die Schließ-Animation von der aktuellen Position startet
+    sheet.style.transition = '';
+    sheet.style.transform = '';
+    back.classList.add('closing');
+    setTimeout(() => back.remove(), reducedMotion() ? 0 : 240);
     if (opts.onClose) opts.onClose(val);
   };
-  back.addEventListener('click', (e) => {
-    if (e.target === back && opts.dismissable !== false) close(null);
-  });
+  if (canDismiss) {
+    back.addEventListener('click', (e) => { if (e.target === back) close(null); });
+    sheet.querySelector('.sheet-x').addEventListener('click', () => close(null));
+    document.addEventListener('keydown', onKey);
+
+    // Nach unten wischen (nur wenn der Inhalt ganz oben steht)
+    let startY = null;
+    let dy = 0;
+    let t0 = 0;
+    sheet.addEventListener('touchstart', (e) => {
+      if (sheet.scrollTop > 0 || e.touches.length > 1) { startY = null; return; }
+      startY = e.touches[0].clientY;
+      dy = 0;
+      t0 = performance.now();
+    }, { passive: true });
+    sheet.addEventListener('touchmove', (e) => {
+      if (startY == null) return;
+      dy = e.touches[0].clientY - startY;
+      if (dy <= 0) { sheet.style.transform = ''; return; }
+      e.preventDefault();
+      sheet.style.transition = 'none';
+      sheet.style.transform = `translateY(${dy}px)`;
+    }, { passive: false });
+    const end = () => {
+      if (startY == null) return;
+      startY = null;
+      const speed = dy / Math.max(1, performance.now() - t0);
+      if (dy > 110 || (dy > 40 && speed > 0.5)) { close(null); return; }
+      sheet.style.transition = 'transform .25s cubic-bezier(.2, .8, .2, 1)';
+      sheet.style.transform = '';
+    };
+    sheet.addEventListener('touchend', end);
+    sheet.addEventListener('touchcancel', end);
+  }
   document.body.appendChild(back);
   return { el: sheet, close, backdrop: back };
 }
