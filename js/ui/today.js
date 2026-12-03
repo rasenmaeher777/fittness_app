@@ -1,11 +1,12 @@
 // Screen "Heute"
 
-import { esc, greeting, openSheet, storage, toast, fmtInt } from '../util.js';
+import { esc, greeting, openSheet, storage, toast, fmtInt, animateNumbers, fillBar, reducedMotion } from '../util.js';
 import { zonedParts, weekday, formatShort, addDays, WEEKDAYS_SHORT } from '../logic/dates.js';
 import { flameTier } from '../logic/streak.js';
 import { WORKOUTS, WEEK_PLAN } from '../data/workouts.js';
 import { tipForDate } from '../data/tips.js';
-import { flameSVG, ICONS } from './icons.js';
+import { flameSVG, ICONS, TIP_ICONS, ic } from './icons.js';
+import { sessionXp } from '../logic/xp.js';
 import { weekStripHtml, minutes, openPreview } from './common.js';
 import { mountFigure } from '../anim/figure.js';
 import { startPlayer, resumePlayer, savedRun, clearRun } from '../player.js';
@@ -15,11 +16,28 @@ export function launch(plan) {
   startPlayer(plan, { onExit: () => { location.hash = '#/heute'; window.dispatchEvent(new Event('hashchange')); } });
 }
 
+/** Start mit Übergang: Die Workout-Karte dehnt sich zum Player aus (wo der Browser das kann). */
+function launchFromHero(plan, root) {
+  const hero = root.querySelector('.workout-hero');
+  if (!hero || !document.startViewTransition || reducedMotion()) { launch(plan); return; }
+  hero.style.viewTransitionName = 'hero';
+  const t = document.startViewTransition(() => {
+    hero.style.viewTransitionName = '';
+    launch(plan);
+    const p = document.querySelector('.player');
+    if (p) p.style.viewTransitionName = 'hero';
+  });
+  t.finished.finally(() => {
+    const p = document.querySelector('.player');
+    if (p) p.style.viewTransitionName = '';
+  });
+}
+
 export function render(root) {
   const { today, info, streak } = store.state;
   const st = store.stats();
   const lv = store.levelSummary();
-  const name = (store.state.user?.displayName || store.state.profile?.displayName || '').split(' ')[0];
+  const name = store.displayName().split(' ')[0];
   const hour = zonedParts(new Date(), store.tz()).hour;
   const wid = store.todaysWorkoutId();
   const plan = store.planFor(wid);
@@ -32,77 +50,94 @@ export function render(root) {
   const deload = info.deload;
   const askWeight = weekday(today) === 6 && storage.get('momentum.bwAsk') !== today && !store.bodyweight().some((b) => b.date === today);
 
-  const heroClass = isDone ? 'card' : isSunday ? 'card sunday' : plan.calm ? 'card calm' : 'card';
+  // Workout-Karte: farbige „Bühne“ mit wanderndem Licht; erledigt = ruhige weiße Karte
+  const heroClass = isDone ? 'card hero-done' : `card hero ${isSunday ? 'sunday' : plan.calm ? 'calm' : 'ember'}`;
   const todayStats = doneToday.reduce((a, s) => {
     a.min += s.durationSec / 60;
     a.reps += (s.sets || []).reduce((x, y) => x + (y.reps || 0), 0);
     a.xp += s.xpEarned || 0;
     return a;
   }, { min: 0, reps: 0, xp: 0 });
+  // XP, die das heutige Workout (mindestens) bringt – gleiche Formel wie beim Speichern
+  const xpToday = isDone ? 0 : sessionXp({ kind: plan.kind, streak: streak.current + 1 });
+  const xpLine = isDone || !xpToday
+    ? `${fmtInt(lv.into)} / ${fmtInt(lv.needed)} XP bis Level ${lv.level + 1} · gesamt ${fmtInt(st.xp)} XP`
+    : lv.into === 0
+      ? `Dein heutiges Workout bringt dir <b class="xp-gain">+${fmtInt(xpToday)} XP</b> – ${fmtInt(lv.needed)} XP brauchst du für Level ${lv.level + 1}.`
+      : `${fmtInt(lv.into)} / ${fmtInt(lv.needed)} XP bis Level ${lv.level + 1} · heute <b class="xp-gain">+${fmtInt(xpToday)} XP</b>`;
 
   root.innerHTML = `<div class="inner">
     <div class="page-head">
-      <div><h1>${greeting(hour)}${name ? `, ${esc(name)}` : ''}</h1><p class="sub">${formatShort(today)} · Woche ${info.weekInCycle} · ${esc(info.phase.name)}${store.state.demo ? ' · <b>Demo-Daten</b>' : ''}</p></div>
+      <div><h1>${greeting(hour)}${name ? `, ${esc(name)}` : ''}</h1><p class="sub">${formatShort(today)}${store.state.demo ? ' · <b>Demo-Daten</b>' : ''}</p></div>
       <a href="#/profil" aria-label="Profil">${avatarHtml()}</a>
     </div>
-    ${run ? `<div class="banner fade-in mt-8" style="margin-bottom:14px"><span style="font-size:24px">⏯</span><div class="txt"><b>Workout fortsetzen?</b><br><span class="muted small">${esc(run.plan.name)} wurde unterbrochen.</span></div><button class="btn btn-sm btn-outline" data-a="discard">Verwerfen</button><button class="btn btn-sm btn-primary" data-a="resume">Fortsetzen</button></div>` : ''}
+    ${run ? `<div class="banner fade-in mt-8" style="margin-bottom:14px"><span class="banner-ic">${ICONS.resume}</span><div class="txt"><b>Workout fortsetzen?</b><br><span class="muted small">${esc(run.plan.name)} wurde unterbrochen.</span></div><button class="btn btn-sm btn-outline" data-a="discard">Verwerfen</button><button class="btn btn-sm btn-primary" data-a="resume">Fortsetzen</button></div>` : ''}
     <div class="desk-grid">
       <div class="stack stagger">
         <section class="${heroClass} workout-hero">
+          ${isDone ? '' : '<div class="hero-glow" aria-hidden="true"><i></i><i></i><i></i></div>'}
           ${isDone ? `
             <div class="success-state">
-              <div class="big">💪</div>
+              <div class="big done-ic">${ICONS.check}</div>
               <h2>Erledigt! Bis morgen!</h2>
               <p class="muted mt-8">${doneToday.map((s) => esc(WORKOUTS[s.workoutId]?.name || 'Workout')).join(' + ')}</p>
               <div class="kpis mt-16">
-                <div class="kpi"><b>${Math.round(todayStats.min)}</b><span>Minuten</span></div>
-                <div class="kpi"><b>${fmtInt(todayStats.reps)}</b><span>Wdh.</span></div>
-                <div class="kpi"><b>${fmtInt(todayStats.xp)}</b><span>XP</span></div>
+                <div class="kpi"><b data-count="${Math.round(todayStats.min)}" data-count-key="today-min">${Math.round(todayStats.min)}</b><span>Minuten</span></div>
+                <div class="kpi"><b data-count="${Math.round(todayStats.reps)}" data-count-key="today-reps" data-count-delay="80">${fmtInt(todayStats.reps)}</b><span>Wdh.</span></div>
+                <div class="kpi"><b data-count="${Math.round(todayStats.xp)}" data-count-key="today-xp" data-count-delay="160">${fmtInt(todayStats.xp)}</b><span>XP</span></div>
               </div>
               <div class="hero-actions" style="justify-content:center"><button class="btn btn-outline" data-a="bonus">Noch ein Bonus-Workout</button></div>
               <p class="tiny faint mt-8">Bonus zählt nicht doppelt für die Serie, gibt aber XP.</p>
             </div>` : `
-            <div class="mini-figure" data-fig="${plan.sections.find((s) => s.kind === 'block' || s.kind === 'flow')?.items[0]?.anim || 'liegestuetze'}"></div>
-            <div class="row wrap">${isSunday ? '<span class="chip on-dark">🏁 Wochenfinale · doppelte XP</span>' : ''}<span class="chip ${isSunday ? 'on-dark' : 'accent'}">Woche ${info.weekInCycle} · ${esc(info.phase.name)}</span>${deload ? `<span class="chip ${isSunday ? 'on-dark' : 'joker'}">Leichte Woche</span>` : ''}</div>
-            <h1 class="mt-12">${esc(plan.name)}</h1>
-            <div class="meta"><span>⏱ ca. ${minutes(plan.estimatedSec)} Min</span><span>${plan.focus.map(esc).join(' · ')}</span></div>
-            ${plan.notes.map((n) => `<div class="notice mt-8">💡 ${esc(n)}</div>`).join('')}
+            <div class="hero-head">
+              <div class="grow">
+                <div class="row wrap chips">${isSunday ? `<span class="chip on-dark">${ic('flag')} Wochenfinale · doppelte XP</span>` : ''}<span class="chip on-dark">Woche ${info.weekInCycle} · ${esc(info.phase.name)}</span>${deload ? '<span class="chip on-dark">Leichte Woche</span>' : ''}</div>
+                <h1 class="mt-12">${esc(plan.name)}</h1>
+                <div class="meta"><span class="meta-i">${ic('timer')} ca. ${minutes(plan.estimatedSec)} Min</span><span>${plan.focus.map(esc).join(' · ')}</span></div>
+              </div>
+              <div class="hero-figure" data-fig="${plan.sections.find((s) => s.kind === 'block' || s.kind === 'flow')?.items[0]?.anim || 'liegestuetze'}"></div>
+            </div>
+            ${plan.notes.map((n) => `<div class="notice mt-8">${ic('bulb')}<span>${esc(n)}</span></div>`).join('')}
             <div class="hero-actions">
-              <button class="btn ${isSunday ? 'btn-white' : 'btn-primary'} btn-xl" data-a="start">${ICONS.play} Start</button>
-              <button class="btn btn-ghost" data-a="preview" ${isSunday ? 'style="color:#fff"' : ''}>Vorschau</button>
+              <button class="btn btn-white btn-xl" data-a="start">${ICONS.play} Start</button>
+              <button class="btn btn-ghost" data-a="preview">Vorschau</button>
             </div>`}
         </section>
         ${isDone ? '' : `<div class="row wrap" style="gap:8px">
           <button class="btn btn-outline btn-sm" data-a="rescue">${ICONS.lifebuoy} Wenig Zeit? 8-Min-Rettungsring</button>
           <button class="btn btn-outline btn-sm" data-a="swap">${ICONS.swap} Workout tauschen</button>
         </div>`}
-        ${askWeight ? `<section class="banner"><span style="font-size:22px">⚖️</span><div class="txt">Magst du dein Gewicht eintragen?</div><input class="input" style="width:92px" type="number" inputmode="decimal" step="0.1" min="30" max="250" placeholder="kg" data-bw><button class="btn btn-sm btn-primary" data-a="bw">OK</button><button class="icon-btn" style="width:34px;height:34px" data-a="bwno" aria-label="Später">${ICONS.close}</button></section>` : ''}
-        <section class="card">
-          <div class="row between"><span class="level-pill">Level ${lv.level}</span><b>${esc(lv.title)}</b></div>
-          <div class="xp-bar mt-12"><i style="width:${(lv.progress * 100).toFixed(1)}%"></i></div>
-          <p class="small muted mt-8">${fmtInt(lv.into)} / ${fmtInt(lv.needed)} XP bis Level ${lv.level + 1} · gesamt ${fmtInt(st.xp)} XP</p>
-        </section>
-        <section class="card tip-card"><div class="ic">${tip.icon}</div><div><p class="section-label">Tipp des Tages · ${esc(tip.label)}</p><p class="mt-8">${esc(tip.text)}</p></div></section>
+        ${askWeight ? `<section class="banner"><span class="banner-ic">${ICONS.scale}</span><div class="txt">Magst du dein Gewicht eintragen?</div><input class="input" style="width:92px" type="number" inputmode="decimal" step="0.1" min="30" max="250" placeholder="kg" data-bw><button class="btn btn-sm btn-primary" data-a="bw">OK</button><button class="icon-btn" style="width:34px;height:34px" data-a="bwno" aria-label="Später">${ICONS.close}</button></section>` : ''}
       </div>
-      <div class="stack stagger side-first">
-        <section class="card">
+      <div class="stack stagger">
+        <section class="card streak-box">
           <div class="streak-card">
             ${flameSVG(tier, 'fh')}
             <div class="grow">
-              <div class="streak-num">${streak.current}</div>
-              <div class="muted">${streak.current === 1 ? 'Tag' : 'Tage'} in Folge${streak.longest > streak.current ? ` · Rekord ${streak.longest}` : ''}</div>
-              <div class="mt-8">${streak.jokerUsedThisWeek ? '<span class="chip">Joker diese Woche schon verbraucht</span>' : '<span class="chip joker">🛡 Wochen-Joker verfügbar</span>'}</div>
+              ${streak.current > 0 ? `
+                <div class="streak-line"><span class="streak-num" data-count="${streak.current}" data-count-key="streak">${streak.current}</span><span class="streak-unit">${streak.current === 1 ? 'Tag' : 'Tage'} in Folge</span></div>
+                ${streak.longest > streak.current ? `<p class="small muted">Rekord: ${streak.longest} Tage</p>` : ''}` : `
+                <h2 class="streak-start">Starte heute deine Serie</h2>
+                <p class="small muted">Ein Workout heute – und deine Flamme brennt.${streak.longest ? ` Rekord: ${streak.longest} ${streak.longest === 1 ? 'Tag' : 'Tage'}.` : ''}</p>`}
+              <div class="mt-8">${streak.jokerUsedThisWeek ? '<span class="chip">Joker diese Woche schon verbraucht</span>' : `<span class="chip joker">${ic('shield')} Wochen-Joker verfügbar</span>`}</div>
             </div>
           </div>
           ${weekStripHtml()}
         </section>
-
+        <section class="card">
+          <div class="row between"><span class="level-pill">Level ${lv.level}</span><b>${esc(lv.title)}</b></div>
+          <div class="xp-bar mt-12" role="progressbar" aria-label="XP bis zum nächsten Level" aria-valuemin="0" aria-valuemax="${lv.needed}" aria-valuenow="${lv.into}"><i style="width:${(lv.progress * 100).toFixed(1)}%"></i></div>
+          <p class="small muted mt-8">${xpLine}</p>
+        </section>
+        <section class="card tip-card"><div class="ic">${ICONS[TIP_ICONS[tip.cat]] || ICONS.bulb}</div><div><p class="section-label">Tipp des Tages · ${esc(tip.label)}</p><p class="mt-8">${esc(tip.text)}</p></div></section>
       </div>
     </div>
   </div>`;
 
   const fig = root.querySelector('[data-fig]');
-  if (fig) mountFigure(fig, fig.dataset.fig);
+  if (fig) mountFigure(fig, fig.dataset.fig, { tone: 'accent' });
+  animateNumbers(root);
+  fillBar(root.querySelector('.xp-bar'), lv.progress, { key: `xp-${lv.level}`, delay: 350 });
 
   root.querySelectorAll('[data-a]').forEach((b) => b.addEventListener('click', () => act(b.dataset.a, plan, root)));
 }
@@ -110,14 +145,14 @@ export function render(root) {
 function avatarHtml() {
   const u = store.state.user;
   if (u?.photoURL) return `<img class="avatar" src="${esc(u.photoURL)}" alt="" referrerpolicy="no-referrer">`;
-  const n = (u?.displayName || store.state.profile?.displayName || 'M').trim()[0] || 'M';
+  const n = store.displayName()[0] || 'M';
   return `<span class="avatar">${esc(n.toUpperCase())}</span>`;
 }
 export { avatarHtml };
 
 async function act(a, plan, root) {
   switch (a) {
-    case 'start': launch(plan); break;
+    case 'start': launchFromHero(plan, root); break;
     case 'preview': openPreview(() => store.planFor(store.todaysWorkoutId()), { onStart: launch }); break;
     case 'rescue': openPreview(() => store.planFor('rettungsring'), { onStart: launch, title: 'Rettungsring · 8 Minuten' }); break;
     case 'bonus': chooseWorkout('Bonus-Workout wählen', (id) => launch(store.planFor(id))); break;

@@ -1,8 +1,8 @@
 // Workout-Player: Schritt für Schritt durch Aufwärmen, Blöcke und Cool-down.
 // Timer sind zeitstempelbasiert – nach Bildschirmsperre oder App-Wechsel stimmt die Zeit trotzdem.
 
-import { esc, h, storage, openSheet, confirmSheet, toast, confetti, countUp, fmtInt, fmtClock } from './util.js';
-import { ICONS, flameSVG } from './ui/icons.js';
+import { esc, h, storage, openSheet, confirmSheet, toast, confetti, animateNumbers, fillBar, fmtInt, fmtClock } from './util.js';
+import { ICONS, flameSVG, ic } from './ui/icons.js';
 import { mountFigure } from './anim/figure.js';
 import { unlockAudio, resumeAudio, sounds, setSoundEnabled } from './audio.js';
 import { estimateStepSeconds } from './logic/program.js';
@@ -29,6 +29,15 @@ export function savedRun() {
 export function clearRun() { storage.remove(KEY); }
 
 let current = null;
+
+// Statusleiste/Browserleiste passend zum dunklen Player einfärben
+const THEME_DARK = '#0D0E12';
+function setThemeColor(dark) {
+  const m = document.querySelector('meta[name="theme-color"]');
+  if (!m) return;
+  if (!m.dataset.light) m.dataset.light = m.content;
+  m.content = dark ? THEME_DARK : m.dataset.light;
+}
 
 export function startPlayer(plan, opts = {}) {
   unlockAudio();
@@ -62,6 +71,7 @@ class Player {
     this.root = h(`<div class="player ${this.plan.calm ? 'calm' : ''}" role="application" aria-label="Workout-Player"></div>`);
     document.body.appendChild(this.root);
     document.body.classList.add('player-open');
+    setThemeColor(true);
     setSoundEnabled(store.settings().sound);
     this.fig = null;
     this.lastBeep = null;
@@ -83,6 +93,7 @@ class Player {
     if (this.fig) this.fig.destroy();
     this.root.remove();
     document.body.classList.remove('player-open');
+    setThemeColor(false);
     if (current === this) current = null;
   }
 
@@ -231,7 +242,7 @@ class Player {
     const figBox = this.root.querySelector('.p-figure-wrap');
     if (figBox) {
       const showStep = s && s.kind === 'work' ? s : this.nextWork();
-      if (showStep) this.fig = mountFigure(figBox, showStep.anim, { tempo: showStep.slow, label: showStep.name });
+      if (showStep) this.fig = mountFigure(figBox, showStep.anim, { tempo: showStep.slow, label: showStep.name, tone: 'night' });
       if (this.run.paused && this.fig) this.fig.pause();
     }
     this.updateLive();
@@ -275,9 +286,9 @@ class Player {
     if (s.kind === 'work') {
       const ex = EXERCISE_MAP[s.exId];
       const hints = [];
-      if (s.tempo) hints.push(`<span class="chip accent">⏱ ${esc(s.tempo)}</span>`);
-      if (s.hintTempo) hints.push(`<span class="chip accent">⏱ ${esc(s.hintTempo)}</span>`);
-      if (s.amrap) hints.push(`<span class="chip flame">🔥 Bis kurz vor Muskelversagen · ${AMRAP_TEXT}</span>`);
+      if (s.tempo) hints.push(`<span class="chip accent">${ic('timer')} ${esc(s.tempo)}</span>`);
+      if (s.hintTempo) hints.push(`<span class="chip accent">${ic('timer')} ${esc(s.hintTempo)}</span>`);
+      if (s.amrap) hints.push(`<span class="chip flame">${ic('flame')} Bis kurz vor Muskelversagen · ${AMRAP_TEXT}</span>`);
       if (s.perSide && s.mode === 'reps') hints.push('<span class="chip">Eingabe pro Seite</span>');
       if (this.plan.calm) hints.push('<span class="chip">🌿 Ruhig atmen</span>');
       if (ex.sicherheit) hints.push(`<span class="chip">⚠️ ${esc(ex.sicherheit)}</span>`);
@@ -403,7 +414,7 @@ class Player {
       ${s.stageLabel ? `<p class="muted mt-8">${esc(s.stageLabel)}</p>` : ''}
       <p class="section-label mt-16">So geht's</p><ul class="bullets">${ausf.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>
       ${ex.fehler.length ? `<p class="section-label mt-16">Typische Fehler</p><ul class="bullets bad">${ex.fehler.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}
-      ${ex.notiz ? `<div class="notice mt-16">💡 ${esc(ex.notiz)}</div>` : ''}
+      ${ex.notiz ? `<div class="notice mt-16">${ic('bulb')}<span>${esc(ex.notiz)}</span></div>` : ''}
       <p class="small faint mt-16">Bei Schmerzen abbrechen.</p>
       <div class="sheet-actions"><button class="btn btn-primary" data-close>Alles klar</button></div>`).el.querySelector('[data-close]').addEventListener('click', (e) => e.target.closest('.modal-backdrop').remove());
   }
@@ -505,21 +516,35 @@ class Player {
         ${completed
           ? `<div class="trophy">${sum.kind === 'sunday' ? '🏆' : '💪'}</div><h1>${esc(pickQuote('finish', Date.now() / 1000))}</h1>`
           : '<div class="trophy">🙂</div><h1>Gespeichert</h1><p class="muted">Diesmal als abgebrochen – zählt nicht für die Serie. Morgen wieder!</p>'}
-        ${completed ? `<div class="card streak-card" style="justify-content:center">${flameSVG(flameTier(sum.streak), 'ff')}<div style="text-align:left"><div class="streak-num">${sum.streak}</div><div class="muted">${sum.streak === 1 ? 'Tag' : 'Tage'} in Folge</div></div></div>` : ''}
+        ${completed ? `<div class="card streak-card" style="justify-content:center">${flameSVG(flameTier(sum.streak), 'ff')}<div style="text-align:left"><div class="streak-num" data-count="${sum.streak}" data-count-from="${Math.max(0, sum.streak - 1)}" data-count-delay="700">${sum.streak}</div><div class="muted">${sum.streak === 1 ? 'Tag' : 'Tage'} in Folge</div></div></div>` : ''}
         <div class="kpis">
-          <div class="kpi"><b>${dur}</b><span>Minuten</span></div>
-          <div class="kpi"><b>${sum.setCount}</b><span>Sätze</span></div>
-          <div class="kpi"><b>${fmtInt(sum.reps)}</b><span>Wiederholungen</span></div>
-          <div class="kpi"><b>${fmtInt(sum.kg)}</b><span>kg bewegt</span></div>
-          <div class="kpi"><b data-xp>0</b><span>XP verdient</span></div>
+          <div class="kpi"><b data-count="${dur}" data-count-delay="850">${dur}</b><span>Minuten</span></div>
+          <div class="kpi"><b data-count="${sum.setCount}" data-count-delay="930">${sum.setCount}</b><span>Sätze</span></div>
+          <div class="kpi"><b data-count="${Math.round(sum.reps)}" data-count-delay="1010">${fmtInt(sum.reps)}</b><span>Wiederholungen</span></div>
+          <div class="kpi"><b data-count="${Math.round(sum.kg)}" data-count-delay="1090">${fmtInt(sum.kg)}</b><span>kg bewegt</span></div>
+          <div class="kpi"><b data-count="${Math.round(sum.xp)}" data-count-delay="1170">${fmtInt(sum.xp)}</b><span>XP verdient</span></div>
           <div class="kpi"><b>${sum.after.level}</b><span>${esc(sum.after.title)}</span></div>
+        </div>
+        <div class="card finish-xp">
+          <div class="row between"><span class="level-pill">Level ${sum.before.level}</span><span class="small muted">+${fmtInt(sum.xp)} XP</span></div>
+          <div class="xp-bar mt-12" role="progressbar" aria-label="XP bis zum nächsten Level"><i style="width:${(sum.before.progress * 100).toFixed(1)}%"></i></div>
         </div>
         ${lvUps}
         ${downs}
         ${fbRows ? `<div class="card" style="text-align:left"><h3>Wie war's?</h3><p class="small muted">Dein Feedback steuert die nächste Stufe.</p><div class="mt-8">${fbRows}</div></div>` : ''}
         <button class="btn btn-primary btn-lg btn-block" data-close>Fertig</button>
       </div></div>`;
-    countUp(this.root.querySelector('[data-xp]'), sum.xp);
+    animateNumbers(this.root);
+    // XP-Balken füllt sich vom alten Stand; bei Level-up läuft er voll, leuchtet und springt ins neue Level
+    const xpBar = this.root.querySelector('.finish-xp .xp-bar');
+    const levelUp = sum.after.level > sum.before.level;
+    const xpFill = fillBar(xpBar, levelUp ? 1 : sum.after.progress, { from: sum.before.progress, delay: 1500 }).then(() => {
+      if (!levelUp || !xpBar.isConnected) return;
+      const pill = this.root.querySelector('.finish-xp .level-pill');
+      pill.textContent = `Level ${sum.after.level}`;
+      pill.classList.add('bump');
+      return fillBar(xpBar, sum.after.progress, { from: 0, delay: 250 });
+    });
 
     this.root.querySelectorAll('[data-fb]').forEach((row) => {
       row.querySelectorAll('button').forEach((b) => b.addEventListener('click', async () => {
@@ -563,7 +588,7 @@ class Player {
       const s = fn();
       s.el.querySelector('[data-x]').addEventListener('click', () => { s.close(); setTimeout(showNext, 250); });
     };
-    if (queue.length) setTimeout(showNext, 1400);
+    if (queue.length) xpFill.then(() => setTimeout(showNext, levelUp ? 200 : 600));
   }
 
   loadForZirkel() {

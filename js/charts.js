@@ -140,7 +140,8 @@ export function heatmap(container, { from, to, statusOf, isMarked = (id) => week
       let tip = `${formatShort(id)}: nichts`;
       if (st.kind === 'done') {
         const m2 = st.minutes || 15;
-        fill = m2 >= 35 ? '#15803D' : m2 >= 18 ? '#22C55E' : m2 >= 10 ? '#4ADE80' : '#86EFAC';
+        // Orange-Abstufung passend zum Akzent: je länger, desto kräftiger
+        fill = m2 >= 35 ? '#C2410C' : m2 >= 18 ? '#FB923C' : m2 >= 10 ? '#FDBA74' : '#FED7AA';
         tip = `${formatShort(id)}: ${Math.round(m2)} Min`;
       } else if (st.kind === 'joker') {
         fill = '#38BDF8';

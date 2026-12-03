@@ -10,9 +10,9 @@ export function render(root) {
   const st = store.stats();
   const lv = store.levelSummary();
   const owned = store.state.profile?.badges || {};
-  const name = store.state.user?.displayName || store.state.profile?.displayName || 'Du';
+  const name = store.displayName() || 'Du';
   const local = store.state.mode === 'local';
-  const chevron = ICONS.chevron.replace('<svg', '<svg style="width:20px;height:20px;color:#9CA3AF"');
+  const chevron = ICONS.chevron.replace('<svg', '<svg style="width:20px;height:20px;color:#5B6472"');
 
   root.innerHTML = `<div class="inner">
     <div class="page-head"><h1>Profil</h1></div>
@@ -25,8 +25,8 @@ export function render(root) {
           <div class="xp-bar mt-16"><i style="width:${(lv.progress * 100).toFixed(1)}%"></i></div>
           <p class="small muted mt-8">${fmtInt(st.xp)} XP gesamt · noch ${fmtInt(lv.needed - lv.into)} XP bis Level ${lv.level + 1}</p>
         </section>
-        <a class="card row" href="#/bibliothek" style="color:inherit"><div class="thumb" style="font-size:26px">📚</div><div class="grow"><h3>Übungsbibliothek</h3><p class="small muted">Animationen, Anleitungen und Stufen</p></div>${chevron}</a>
-        <a class="card row" href="#/einstellungen" style="color:inherit"><div class="thumb" style="font-size:26px">⚙️</div><div class="grow"><h3>Einstellungen</h3><p class="small muted">Hanteln, Erinnerungen, Programm, Daten zurücksetzen</p></div>${chevron}</a>
+        <a class="card row" href="#/bibliothek" style="color:inherit"><div class="thumb thumb-ic">${ICONS.book}</div><div class="grow"><h3>Übungsbibliothek</h3><p class="small muted">Animationen, Anleitungen und Stufen</p></div>${chevron}</a>
+        <a class="card row" href="#/einstellungen" style="color:inherit"><div class="thumb thumb-ic">${ICONS.settings}</div><div class="grow"><h3>Einstellungen</h3><p class="small muted">Hanteln, Erinnerungen, Programm, Daten zurücksetzen</p></div>${chevron}</a>
       </div>
       <div class="stack-lg stagger">
         <section class="card">

@@ -15,6 +15,8 @@ export function render(root, { onSignOut, onReset }) {
   const local = store.state.mode === 'local';
   const perm = permission();
   const start = store.state.profile?.programStart;
+  const acct = store.accountName();
+  const custom = (s.customName || '').trim();
 
   const sw = (key, label, sub) => `<label class="setting"><div class="txt"><b>${label}</b>${sub ? `<span>${sub}</span>` : ''}</div>
     <span class="switch"><input type="checkbox" data-set="${key}" ${s[key] ? 'checked' : ''}><span></span></span></label>`;
@@ -25,6 +27,14 @@ export function render(root, { onSignOut, onReset }) {
       <div class="stack-lg stagger">
         <section class="card">
           <h3>Konto</h3>
+          <div class="setting setting-col">
+            <label class="txt" for="name-input"><b>Dein Name</b><span>So begrüßt dich die App. ${acct ? `Leer lassen, um den Namen aus deinem Google-Konto zu nutzen (${esc(acct)}).` : 'Leer lassen für eine Begrüßung ohne Namen.'}</span></label>
+            <form class="name-form" data-name-form novalidate>
+              <input id="name-input" class="input" type="text" maxlength="${store.NAME_MAX}" autocomplete="nickname" enterkeyhint="done" placeholder="${esc(acct || 'Dein Name')}" value="${esc(custom)}">
+              <button class="btn btn-sm btn-primary" type="submit">Speichern</button>
+            </form>
+            ${custom && acct ? '<button class="link small" type="button" data-a="name-reset">Wieder den Google-Namen verwenden</button>' : ''}
+          </div>
           <div class="setting"><div class="txt"><b>${local ? 'Lokaler Modus' : esc(store.state.user?.displayName || 'Google-Konto')}</b><span>${local ? 'Daten liegen nur auf diesem Gerät' : esc(store.state.user?.email || '')}</span></div></div>
           <div class="setting"><div class="txt"><b>${local ? 'Lokalen Modus verlassen' : 'Abmelden'}</b><span>${local ? 'Deine Daten bleiben auf dem Gerät' : 'Deine Daten bleiben in deinem Konto'}</span></div>
             <button class="btn btn-sm btn-outline" data-a="logout">${ICONS.logout} ${local ? 'Verlassen' : 'Abmelden'}</button></div>
@@ -98,6 +108,19 @@ export function render(root, { onSignOut, onReset }) {
     await save({ plates: { ...store.settings().plates, [i.dataset.plate]: v } });
     rerender();
   }));
+  const saveName = async (value) => {
+    try {
+      const n = await store.saveDisplayName(value);
+      toast(n ? `Gespeichert – hallo, ${n.split(' ')[0]}!` : acct ? 'Es wird wieder dein Google-Name verwendet.' : 'Name entfernt.');
+    } catch (e) { toast('Speichern fehlgeschlagen.', { error: true }); }
+  };
+  root.querySelector('[data-name-form]').addEventListener('submit', (e) => {
+    e.preventDefault();
+    const v = root.querySelector('#name-input').value;
+    if (v.trim() === custom) { toast('Der Name ist schon gespeichert.'); return; }
+    saveName(v);
+  });
+  root.querySelector('[data-a="name-reset"]')?.addEventListener('click', () => saveName(''));
   root.querySelector('[data-demo]').addEventListener('change', (e) => { store.setDemo(e.target.checked); toast(e.target.checked ? 'Demo-Daten an' : 'Demo-Daten aus'); });
   root.querySelector('[data-a="push"]').addEventListener('click', async () => {
     if (pushNeedsInstall()) { openSheet(`<h2>Erst installieren</h2><p class="muted mt-8">Auf dem iPhone gehen Benachrichtigungen nur, wenn Leibesertüchtigung auf dem Home-Bildschirm liegt.</p>${installGuideHtml()}`); return; }

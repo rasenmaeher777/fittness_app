@@ -156,6 +156,79 @@ export function countUp(el, to, ms = 900) {
   requestAnimationFrame(step);
 }
 
+export const reducedMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+// Zuletzt gezeigte Werte je Schlüssel: Zahlen und Balken laufen nur, wenn sich etwas geändert hat
+// (sonst würde jedes Neuzeichnen der Seite wieder bei 0 anfangen).
+const shown = new Map();
+
+/**
+ * Zählt alle Elemente mit data-count="Wert" (optional data-count-key, data-count-from,
+ * data-count-delay in ms) hoch, sobald sie sichtbar sind.
+ */
+export function animateNumbers(root) {
+  const els = [...root.querySelectorAll('[data-count]')];
+  if (!els.length) return;
+  const run = (el) => {
+    const to = Number(el.dataset.count) || 0;
+    const key = el.dataset.countKey;
+    const from = el.dataset.countFrom != null ? Number(el.dataset.countFrom) : key && shown.has(key) ? shown.get(key) : 0;
+    if (key) shown.set(key, to);
+    if (from === to || reducedMotion()) { el.textContent = fmtInt(to); return; }
+    el.textContent = fmtInt(from);
+    const ms = Math.min(1400, 650 + Math.log10(Math.abs(to - from) + 1) * 180);
+    setTimeout(() => {
+      const t0 = performance.now();
+      const step = (now) => {
+        const p = Math.min(1, (now - t0) / ms);
+        el.textContent = fmtInt(from + (to - from) * (1 - Math.pow(1 - p, 4)));
+        if (p < 1) requestAnimationFrame(step);
+        else el.classList.add('count-done');
+      };
+      requestAnimationFrame(step);
+    }, Number(el.dataset.countDelay) || 0);
+  };
+  if (!('IntersectionObserver' in window)) { els.forEach(run); return; }
+  const io = new IntersectionObserver((entries) => {
+    for (const e of entries) if (e.isIntersecting) { io.unobserve(e.target); run(e.target); }
+  }, { threshold: 0.3 });
+  els.forEach((el) => {
+    // Startwert sofort setzen, damit nichts aufblitzt
+    const key = el.dataset.countKey;
+    const to = Number(el.dataset.count) || 0;
+    const from = el.dataset.countFrom != null ? Number(el.dataset.countFrom) : key && shown.has(key) ? shown.get(key) : 0;
+    el.textContent = fmtInt(reducedMotion() ? to : from);
+    io.observe(el);
+  });
+}
+
+/**
+ * Füllt einen Fortschrittsbalken (Element mit <i>) von seinem letzten Stand auf frac (0–1)
+ * und lässt das Ende kurz aufleuchten. Gibt ein Promise zurück, das nach dem Füllen erfüllt ist.
+ */
+export function fillBar(bar, frac, { key, from, delay = 150 } = {}) {
+  const i = bar && bar.querySelector('i');
+  if (!i) return Promise.resolve();
+  const start = from != null ? from : key && shown.has(key) ? shown.get(key) : 0;
+  if (key) shown.set(key, frac);
+  if (reducedMotion() || Math.abs(start - frac) < 0.001) { i.style.width = `${(frac * 100).toFixed(1)}%`; return Promise.resolve(); }
+  i.style.transition = 'none';
+  i.style.width = `${(start * 100).toFixed(1)}%`;
+  return new Promise((resolve) => {
+    setTimeout(() => {
+      i.style.transition = '';
+      void i.offsetWidth;
+      i.style.width = `${(frac * 100).toFixed(1)}%`;
+      setTimeout(() => {
+        bar.classList.remove('glow');
+        void bar.offsetWidth;
+        bar.classList.add('glow');
+        resolve();
+      }, 1000);
+    }, delay);
+  });
+}
+
 export function greeting(hour) {
   if (hour < 5) return 'Gute Nacht';
   if (hour < 11) return 'Guten Morgen';

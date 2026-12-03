@@ -5,7 +5,7 @@ import { EXERCISES, EXERCISE_MAP, CATEGORIES } from '../data/exercises.js';
 import { availableStages, stageLabel, levelFor } from '../logic/program.js';
 import { resolveLoad, formatPerSide } from '../logic/plates.js';
 import { mountFigure } from '../anim/figure.js';
-import { ICONS } from './icons.js';
+import { ICONS, ic } from './icons.js';
 import { mountThumbs } from './common.js';
 import * as store from '../store.js';
 
@@ -46,7 +46,7 @@ export function renderDetail(root, id) {
             <ul class="bullets mt-8">${ex.ausfuehrung.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>
             ${ex.fehler.length ? `<h3 class="mt-16">Typische Fehler</h3><ul class="bullets bad mt-8">${ex.fehler.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}
             ${ex.sicherheit ? `<div class="notice mt-16">⚠️ ${esc(ex.sicherheit)}</div>` : ''}
-            ${ex.notiz ? `<div class="notice mt-12">💡 ${esc(ex.notiz)}</div>` : ''}
+            ${ex.notiz ? `<div class="notice mt-12">${ic('bulb')}<span>${esc(ex.notiz)}</span></div>` : ''}
             <p class="tiny faint mt-12">Bei Schmerzen abbrechen.</p>
           </section>
         </div>

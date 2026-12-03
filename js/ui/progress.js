@@ -1,6 +1,7 @@
 // Screen "Fortschritt": Kalender-Heatmap, Kennzahlen, Diagramme, Stufen-Übersicht.
 
-import { esc, fmtInt, toast, storage } from '../util.js';
+import { esc, fmtInt, toast, storage, animateNumbers } from '../util.js';
+import { ICONS } from './icons.js';
 import { addDays, mondayOf, formatDayMonth, parseDateId } from '../logic/dates.js';
 import { barChart, lineChart, heatmap } from '../charts.js';
 import { LADDER_EXERCISES, EXERCISE_MAP, CATEGORIES } from '../data/exercises.js';
@@ -33,14 +34,16 @@ export function render(root) {
       <section class="card">
         <div class="card-title"><h3>Kalender</h3><span class="small muted">${streak.current} Tage Serie</span></div>
         <div data-heat></div>
-        <div class="legend"><span><i style="background:#22C55E"></i>Erledigt</span><span><i style="background:#38BDF8"></i>Joker</span><span><i style="background:#ECEEF3"></i>Nichts</span><span><i style="background:#fff;box-shadow:inset 0 0 0 1.5px #FDBA74"></i>Wochenfinale</span></div>
+        <div class="legend"><span><i style="background:linear-gradient(90deg,#FED7AA,#FB923C,#C2410C)" title="heller = kürzer"></i>Erledigt</span><span><i style="background:#38BDF8"></i>Joker</span><span><i style="background:#ECEEF3"></i>Nichts</span><span><i style="background:#fff;box-shadow:inset 0 0 0 1.5px #FDBA74"></i>Wochenfinale</span></div>
       </section>
-      <section class="kpis k5">
-        <div class="kpi" style="background:#fff;box-shadow:var(--shadow)"><b>${fmtInt(totals.workouts)}</b><span>Workouts</span></div>
-        <div class="kpi" style="background:#fff;box-shadow:var(--shadow)"><b>${fmtInt(totals.minutes)}</b><span>Minuten</span></div>
-        <div class="kpi" style="background:#fff;box-shadow:var(--shadow)"><b>${fmtInt(longest)}</b><span>Längste Serie</span></div>
-        <div class="kpi" style="background:#fff;box-shadow:var(--shadow)"><b>${fmtInt(totals.pushups)}</b><span>Liegestütze</span></div>
-        <div class="kpi" style="background:#fff;box-shadow:var(--shadow)"><b>${fmtInt(totals.kg)}</b><span>kg bewegt</span></div>
+      <section class="kpis k5 kpi-cards">
+        ${[
+          ['workouts', 'check', totals.workouts, 'Workouts'],
+          ['minutes', 'timer', totals.minutes, 'Minuten'],
+          ['longest', 'flame', longest, 'Längste Serie'],
+          ['pushups', 'zap', totals.pushups, 'Liegestütze'],
+          ['kg', 'dumbbell', totals.kg, 'kg bewegt'],
+        ].map(([k, icon, v, label], i) => `<div class="kpi"><span class="kpi-ic">${ICONS[icon]}</span><b data-count="${Math.round(v)}" data-count-key="prog-${k}${demo ? '-demo' : ''}" data-count-delay="${i * 70}">${fmtInt(v)}</b><span>${label}</span></div>`).join('')}
       </section>
       <div class="desk-grid">
         <div class="stack-lg">
@@ -66,6 +69,8 @@ export function render(root) {
       </div>
     </div>
   </div>`;
+
+  animateNumbers(root);
 
   // Heatmap
   const doneMap = new Map();

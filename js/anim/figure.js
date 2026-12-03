@@ -9,10 +9,13 @@ import { ANIMATIONS } from './poses.js';
 const NS = 'http://www.w3.org/2000/svg';
 export const SEG = { torso: 46, neck: 6, head: 11, ua: 26, fa: 24, th: 35, sh: 35, foot: 11 };
 export const GROUND_Y = 188;
-const DARK = '#111827';
-const FAR = '#C3C8D2';
-const PROP_FILL = '#EEF0F5';
-const PROP_LINE = '#CDD2DC';
+// Farbpaletten: 'default' für helle Flächen, 'night' für den dunklen Player,
+// 'accent' für farbige Karten (Workout-Karte auf „Heute“).
+const PALETTES = {
+  default: { body: '#111827', far: '#C3C8D2', propFill: '#EEF0F5', propLine: '#CDD2DC', floor: '#DDE1E8', chair: '#B8BFCC', solid: '#E4E7EE', bar: '#6B7280', g0: '#F97316', g1: '#DC4A0B' },
+  night: { body: '#F5F6FA', far: '#5B6170', propFill: 'rgba(255,255,255,.06)', propLine: 'rgba(255,255,255,.22)', floor: 'rgba(255,255,255,.16)', chair: 'rgba(255,255,255,.34)', solid: 'rgba(255,255,255,.12)', bar: '#9CA3AF', g0: '#FB923C', g1: '#EA580C' },
+  accent: { body: '#FFFFFF', far: 'rgba(255,255,255,.45)', propFill: 'rgba(255,255,255,.10)', propLine: 'rgba(255,255,255,.38)', floor: 'rgba(255,255,255,.34)', chair: 'rgba(255,255,255,.5)', solid: 'rgba(255,255,255,.18)', bar: 'rgba(255,255,255,.8)', g0: '#FFF7ED', g1: '#FED7AA' },
+};
 const STROKE = 8;
 let uid = 0;
 
@@ -197,45 +200,45 @@ function el(name, attrs = {}, parent) {
 
 const pts = (arr) => arr.map((p) => `${p[0].toFixed(1)},${p[1].toFixed(1)}`).join(' ');
 
-function drawProps(g, props) {
+function drawProps(g, props, P) {
   if (!props) return;
-  if (props.floor !== false) el('line', { x1: 8, y1: GROUND_Y, x2: 192, y2: GROUND_Y, stroke: '#DDE1E8', 'stroke-width': 3, 'stroke-linecap': 'round' }, g);
+  if (props.floor !== false) el('line', { x1: 8, y1: GROUND_Y, x2: 192, y2: GROUND_Y, stroke: P.floor, 'stroke-width': 3, 'stroke-linecap': 'round' }, g);
   if (props.wall) {
     const w = props.wall;
-    el('rect', { x: w.x - 8, y: 14, width: 8, height: GROUND_Y - 14, rx: 2, fill: PROP_FILL, stroke: PROP_LINE, 'stroke-width': 1.5 }, g);
+    el('rect', { x: w.x - 8, y: 14, width: 8, height: GROUND_Y - 14, rx: 2, fill: P.propFill, stroke: P.propLine, 'stroke-width': 1.5 }, g);
   }
   if (props.bed) {
     const b = props.bed;
     const top = GROUND_Y - b.h;
-    el('rect', { x: b.x, y: top, width: b.w, height: b.h - 1, rx: 7, fill: PROP_FILL, stroke: PROP_LINE, 'stroke-width': 1.5 }, g);
-    el('line', { x1: b.x + 4, y1: top + 9, x2: b.x + b.w - 4, y2: top + 9, stroke: PROP_LINE, 'stroke-width': 1.5 }, g);
+    el('rect', { x: b.x, y: top, width: b.w, height: b.h - 1, rx: 7, fill: P.propFill, stroke: P.propLine, 'stroke-width': 1.5 }, g);
+    el('line', { x1: b.x + 4, y1: top + 9, x2: b.x + b.w - 4, y2: top + 9, stroke: P.propLine, 'stroke-width': 1.5 }, g);
   }
   if (props.chair) {
     const c = props.chair; // x, w, seat (Höhe über Boden), back: 'left'|'right'|false, front: bool
     const top = GROUND_Y - c.seat;
-    const st = { stroke: '#B8BFCC', 'stroke-width': 4, 'stroke-linecap': 'round', fill: 'none' };
+    const st = { stroke: P.chair, 'stroke-width': 4, 'stroke-linecap': 'round', fill: 'none' };
     el('line', { x1: c.x, y1: top, x2: c.x + c.w, y2: top, ...st, 'stroke-width': 6 }, g);
     el('line', { x1: c.x + 3, y1: top, x2: c.x + 3, y2: GROUND_Y, ...st }, g);
     el('line', { x1: c.x + c.w - 3, y1: top, x2: c.x + c.w - 3, y2: GROUND_Y, ...st }, g);
     if (c.back === 'left') el('line', { x1: c.x + 3, y1: top, x2: c.x + 3, y2: top - 44, ...st }, g);
     if (c.back === 'right') el('line', { x1: c.x + c.w - 3, y1: top, x2: c.x + c.w - 3, y2: top - 44, ...st }, g);
-    if (c.back === 'front') el('rect', { x: c.x + 4, y: top - 46, width: c.w - 8, height: 40, rx: 6, fill: PROP_FILL, stroke: PROP_LINE, 'stroke-width': 1.5 }, g);
+    if (c.back === 'front') el('rect', { x: c.x + 4, y: top - 46, width: c.w - 8, height: 40, rx: 6, fill: P.propFill, stroke: P.propLine, 'stroke-width': 1.5 }, g);
   }
   if (props.step) {
     const s = props.step;
-    el('rect', { x: s.x, y: GROUND_Y - s.h, width: s.w, height: s.h, rx: 3, fill: '#E4E7EE', stroke: PROP_LINE, 'stroke-width': 1.5 }, g);
+    el('rect', { x: s.x, y: GROUND_Y - s.h, width: s.w, height: s.h, rx: 3, fill: P.solid, stroke: P.propLine, 'stroke-width': 1.5 }, g);
   }
   if (props.cushion) {
     const s = props.cushion;
-    el('rect', { x: s.x, y: GROUND_Y - 7, width: s.w, height: 7, rx: 3.5, fill: '#E4E7EE' }, g);
+    el('rect', { x: s.x, y: GROUND_Y - 7, width: s.w, height: 7, rx: 3.5, fill: P.solid }, g);
   }
   if (props.towel) {
     const s = props.towel;
-    el('rect', { x: s.x, y: s.y, width: s.w, height: s.h, rx: 4, fill: '#E4E7EE' }, g);
+    el('rect', { x: s.x, y: s.y, width: s.w, height: s.h, rx: 4, fill: P.solid }, g);
   }
 }
 
-function makeGear(g, gear, gradId) {
+function makeGear(g, gear, gradId, P) {
   return (gear || []).map((it) => {
     const grp = el('g', { opacity: it.far ? 0.55 : 1 }, g);
     if (it.type === 'db') {
@@ -243,7 +246,7 @@ function makeGear(g, gear, gradId) {
         el('circle', { cx: 0, cy: 0, r: 9, fill: `url(#${gradId})` }, grp);
         el('circle', { cx: 0, cy: 0, r: 3, fill: '#fff', opacity: 0.55 }, grp);
       } else {
-        el('line', { x1: -12, y1: 0, x2: 12, y2: 0, stroke: '#6B7280', 'stroke-width': 4, 'stroke-linecap': 'round' }, grp);
+        el('line', { x1: -12, y1: 0, x2: 12, y2: 0, stroke: P.bar, 'stroke-width': 4, 'stroke-linecap': 'round' }, grp);
         el('rect', { x: -15, y: -9, width: 6, height: 18, rx: 2, fill: `url(#${gradId})` }, grp);
         el('rect', { x: 9, y: -9, width: 6, height: 18, rx: 2, fill: `url(#${gradId})` }, grp);
       }
@@ -288,19 +291,22 @@ export function createFigureSVG(anim, opts = {}) {
   const id = `fg${++uid}`;
   const svg = el('svg', { viewBox: '0 0 200 200', role: 'img', 'aria-label': opts.label || 'Übungsanimation' });
   const defs = el('defs', {}, svg);
+  const P = PALETTES[opts.tone] || PALETTES.default;
+  const DARK = P.body;
+  const FAR = P.far;
   const lg = el('linearGradient', { id: `${id}g`, x1: 0, y1: 0, x2: 1, y2: 1 }, defs);
-  el('stop', { offset: '0%', 'stop-color': '#F97316' }, lg);
-  el('stop', { offset: '100%', 'stop-color': '#DC4A0B' }, lg);
+  el('stop', { offset: '0%', 'stop-color': P.g0 }, lg);
+  el('stop', { offset: '100%', 'stop-color': P.g1 }, lg);
   const propsG = el('g', {}, svg);
-  drawProps(propsG, anim.props || {});
+  drawProps(propsG, anim.props || {}, P);
 
   const lineAttrs = (color) => ({ fill: 'none', stroke: color, 'stroke-width': STROKE, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' });
   const gearDefs = anim.gear || [];
-  const farGear = makeGear(el('g', {}, svg), gearDefs.filter((x) => x.far), `${id}g`);
+  const farGear = makeGear(el('g', {}, svg), gearDefs.filter((x) => x.far), `${id}g`, P);
   const farG = el('g', {}, svg);
   const bodyG = el('g', {}, svg);
   const nearG = el('g', {}, svg);
-  const nearGear = makeGear(el('g', {}, svg), gearDefs.filter((x) => !x.far), `${id}g`);
+  const nearGear = makeGear(el('g', {}, svg), gearDefs.filter((x) => !x.far), `${id}g`, P);
   const gearItems = [...farGear, ...nearGear];
 
   const view = anim.view || 'side';

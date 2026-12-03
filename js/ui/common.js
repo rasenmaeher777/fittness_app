@@ -1,24 +1,37 @@
 // Gemeinsame UI-Bausteine: Wochenleiste, Workout-Vorschau, Stufen-Steuerung.
 
 import { esc, openSheet, toast } from '../util.js';
-import { addDays, weekday, WEEKDAYS_SHORT } from '../logic/dates.js';
+import { addDays, weekday, mondayOf, WEEKDAYS_SHORT } from '../logic/dates.js';
+import { ICONS, ic } from './icons.js';
 import { dayStatus } from '../logic/streak.js';
 import { stagePosition, stepStage, stageLabel } from '../logic/program.js';
 import { formatPerSide } from '../logic/plates.js';
 import { mountFigure } from '../anim/figure.js';
 import * as store from '../store.js';
 
+// Status des heutigen Tages beim letzten Zeichnen: wechselt er auf „erledigt“, springt der Punkt einmal auf.
+let lastToday = null;
+
 export function weekStripHtml() {
   const { today, streak } = store.state;
   const done = store.doneDates();
-  // Woche beginnt am Wochentag des Programmstarts
-  const start = store.weekStart()(today);
-  return `<div class="week-strip">${Array.from({ length: 7 }, (_, i) => {
+  // Anzeige immer als Kalenderwoche Montag bis Sonntag (Status je Tag unverändert aus der Serien-Logik)
+  const start = mondayOf(today);
+  const label = { done: 'erledigt', joker: 'Joker eingesetzt', missed: 'verpasst', today: 'heute', future: 'kommt noch', none: '' };
+  return `<div class="week-strip" role="list" aria-label="Diese Woche">${Array.from({ length: 7 }, (_, i) => {
     const id = addDays(start, i);
     const d = WEEKDAYS_SHORT[weekday(id)];
     const st = dayStatus(id, today, done, streak);
-    const sym = st === 'done' ? '✓' : st === 'joker' ? '🛡' : st === 'missed' ? '✕' : id.slice(8).replace(/^0/, '');
-    return `<div class="wday"><span class="wdot ${st} ${id === today ? 'is-today today' : ''}">${sym}</span>${d}</div>`;
+    const isToday = id === today;
+    const num = id.slice(8).replace(/^0/, '');
+    const sym = st === 'done' ? ICONS.check : st === 'joker' ? ICONS.shield : st === 'missed' ? ICONS.close : num;
+    const aria = `${d} ${num}.${isToday ? ', heute' : ''}${label[st] && st !== 'today' ? `, ${label[st]}` : ''}`;
+    let pop = '';
+    if (isToday) {
+      if (st === 'done' && lastToday && lastToday.id === id && lastToday.st !== 'done') pop = 'pop';
+      lastToday = { id, st };
+    }
+    return `<div class="wday ${isToday ? 'is-today' : ''}" role="listitem" aria-label="${aria}"><span class="wdot ${st} ${isToday ? 'is-today' : ''} ${pop}" aria-hidden="true">${sym}</span><span aria-hidden="true">${d}</span></div>`;
   }).join('')}</div>`;
 }
 
@@ -42,7 +55,7 @@ export function planOutlineHtml(plan, editable = false) {
     const type = sec.type === 'superset' ? 'Supersatz' : sec.type === 'circuit' ? 'Zirkel' : 'Gerade Sätze';
     const rest = sec.type === 'straight' ? `Pause ${sec.rest} s` : `${sec.workSec ? `${sec.workSec} s Arbeit · ` : ''}${sec.rest} s / ${sec.roundRest} s`;
     return `<div class="block-head"><span class="block-tag">${esc(sec.id)}</span><b>${type} ×${sec.rounds}</b><span class="small muted">· ${rest}</span></div>
-      ${sec.amrapLastRound ? '<p class="small" style="color:#C2410C">🔥 Letzter Satz bis kurz vor Muskelversagen</p>' : ''}
+      ${sec.amrapLastRound ? `<p class="small icon-line" style="color:#C2410C">${ic('flame')} Letzter Satz bis kurz vor Muskelversagen</p>` : ''}
       <div class="list">${sec.items.map((it) => itemLine(it, editable)).join('')}</div>`;
   }).join('');
 }
@@ -61,7 +74,7 @@ export function openPreview(getPlan, { onStart, title } = {}) {
     body.innerHTML = `
       <h2>${esc(title || plan.name)}</h2>
       <p class="muted small mt-8">ca. ${minutes(plan.estimatedSec)} Min · ${plan.focus.map(esc).join(', ')}</p>
-      ${plan.notes.map((n) => `<div class="notice mt-8">💡 ${esc(n)}</div>`).join('')}
+      ${plan.notes.map((n) => `<div class="notice mt-8">${ic('bulb')}<span>${esc(n)}</span></div>`).join('')}
       <div class="mt-8">${planOutlineHtml(plan, true)}</div>
       <p class="small faint mt-16">Mit −/+ änderst du die Stufe einer Übung dauerhaft.</p>
       <div class="sheet-actions">

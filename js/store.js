@@ -24,7 +24,10 @@ export const DEFAULT_SETTINGS = Object.freeze({
   sound: true,
   tempoClicks: false,
   quietMode: false,
+  customName: '', // eigener Anzeigename; leer = Name aus dem Google-Konto
 });
+
+export const NAME_MAX = 40;
 
 const EMPTY_STATS = {
   xp: 0, level: 1, currentStreak: 0, longestStreak: 0, lastWorkoutDate: '', jokerUsedThisWeek: false,
@@ -53,6 +56,14 @@ export function emit() { for (const l of listeners) l(); }
 // ---------- Ableitungen ----------
 export function settings() {
   return { ...DEFAULT_SETTINGS, ...(state.profile?.settings || {}), plates: { ...DEFAULT_SETTINGS.plates, ...(state.profile?.settings?.plates || {}) } };
+}
+/** Name aus dem Google-Konto (bzw. beim Onboarding gespeichert). */
+export function accountName() {
+  return (state.user?.displayName || state.profile?.displayName || '').trim();
+}
+/** Angezeigter Name: eigener Name aus den Einstellungen, sonst der Kontoname. */
+export function displayName() {
+  return (settings().customName || '').trim() || accountName();
 }
 export function tz() { return settings().timezone || 'Europe/Berlin'; }
 export function levels() { return { ...defaultLevels(), ...(state.profile?.levels || {}) }; }
@@ -185,6 +196,13 @@ export async function saveSettings(partial) {
 }
 
 /** Plan ab heute neu beginnen (Tag 1, Woche 1). Stufen, XP und Verlauf bleiben. */
+/** Eigenen Anzeigenamen speichern. Leerer Text = wieder den Kontonamen verwenden. */
+export async function saveDisplayName(name) {
+  const clean = String(name || '').replace(/\s+/g, ' ').trim().slice(0, NAME_MAX);
+  await saveSettings({ customName: clean });
+  return clean;
+}
+
 export async function restartProgram() {
   const today = todayId(tz());
   state.profile.programStart = today;

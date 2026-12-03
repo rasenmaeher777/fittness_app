@@ -44,10 +44,10 @@ export function render(root, { onDone }) {
     () => `<h1>Willkommen bei Leibesertüchtigung 👋</h1>
       <p class="muted mt-8">Jeden Tag ein bisschen stärker. So läuft's:</p>
       <div class="principles mt-16">
-        <div class="principle"><div class="ic">⏱</div><div><b>Täglich kurz</b><p class="small muted">15–20 Minuten zuhause, mit deinen Hanteln und Möbeln.</p></div></div>
-        <div class="principle"><div class="ic">🏁</div><div><b>Tag 7: Wochenfinale</b><p class="small muted">Eine längere Ganzkörper-Session mit doppelten XP. Dein Plan startet heute mit Tag 1.</p></div></div>
-        <div class="principle"><div class="ic">🛡</div><div><b>Ein Joker pro Woche</b><p class="small muted">Ein verpasster Tag pro Woche reißt deine Serie nicht.</p></div></div>
-        <div class="principle"><div class="ic">📈</div><div><b>Stufen steigen automatisch</b><p class="small muted">Schaffst du alle Sätze am oberen Ende, geht's eine Stufe hoch.</p></div></div>
+        <div class="principle"><div class="ic">${ICONS.timer}</div><div><b>Täglich kurz</b><p class="small muted">15–20 Minuten zuhause, mit deinen Hanteln und Möbeln.</p></div></div>
+        <div class="principle"><div class="ic">${ICONS.flag}</div><div><b>Tag 7: Wochenfinale</b><p class="small muted">Eine längere Ganzkörper-Session mit doppelten XP. Dein Plan startet heute mit Tag 1.</p></div></div>
+        <div class="principle"><div class="ic">${ICONS.shield}</div><div><b>Ein Joker pro Woche</b><p class="small muted">Ein verpasster Tag pro Woche reißt deine Serie nicht.</p></div></div>
+        <div class="principle"><div class="ic">${ICONS.progress}</div><div><b>Stufen steigen automatisch</b><p class="small muted">Schaffst du alle Sätze am oberen Ende, geht's eine Stufe hoch.</p></div></div>
       </div>`,
     () => `<h1>Deine Hanteln</h1><p class="muted mt-8">Daraus berechnet Leibesertüchtigung alle möglichen Gewichte.</p>
       <div class="card mt-16">
