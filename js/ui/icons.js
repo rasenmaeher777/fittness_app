@@ -37,6 +37,7 @@ export const ICONS = {
   zap: s('<path d="M13 3 5 13.5h6L10 21l8-10.5h-6z"/>'),
   flag: s('<path d="M5 21V4M5 4h12l-2.5 4.5L17 13H5"/>'),
   scale: s('<rect x="3.5" y="3.5" width="17" height="17" rx="4"/><path d="M8.5 9.5a5 5 0 0 1 7 0l-2 2.5h-3z"/>'),
+  yoga: s('<circle cx="12" cy="4.5" r="2"/><path d="M12 8v6"/><path d="M12 9.5c-1.5.8-3 2.3-4.5 4.5M12 9.5c1.5.8 3 2.3 4.5 4.5"/><path d="M4 19c2.5-2.3 5.2-3.5 8-3.5s5.5 1.2 8 3.5"/><path d="M7.5 19.5h9"/>'),
   resume: s('<circle cx="12" cy="12" r="9"/><path d="M10 8.5v7l5.5-3.5z" fill="currentColor"/>'),
 };
 

@@ -150,3 +150,24 @@ test('Plan beginnt am Starttag statt am Montag', () => {
   assert.equal(workoutIdForDate('2026-12-07', START), workoutIdForDate('2026-12-07'));
   assert.equal(workoutIdForDate('2026-12-07'), 'push');
 });
+
+test('Yoga-Flow: fest ca. 20 Min, ohne Stufenänderung, unabhängig vom Profil', () => {
+  const p = buildWorkout('yoga', ctx(5));
+  assert.equal(p.kind, 'yoga');
+  assert.equal(p.noProgression, true);
+  assert.deepEqual(p.feedback, []);
+  assert.deepEqual(p.notes, []);
+  const min = p.estimatedSec / 60;
+  assert.ok(min >= 18 && min <= 23, `Dauer ${min.toFixed(1)} Min`);
+  assert.ok(workSteps(p.steps).every((s) => s.mode === 'time' && !s.progression));
+  // Kraft-Flow: 2 Runden, Pro-Seite-Haltungen bleiben pro Seite
+  const k = block(p, 'K');
+  assert.equal(k.rounds, 2);
+  assert.equal(k.items.find((it) => it.exId === 'krieger_2').perSide, true);
+  assert.equal(k.items.find((it) => it.exId === 'stuhlhaltung').perSide, false);
+  // Dauer, Intensität und Phase ändern nichts
+  for (const profil of [{ dauer: 'kurz' }, { dauer: 'lang' }, { intensitaet: 'fordernd' }, { ausruestung: 'keine' }]) {
+    const q = buildWorkout('yoga', { ...ctx(10), settings: { profil } });
+    assert.equal(q.estimatedSec, p.estimatedSec, JSON.stringify(profil));
+  }
+});

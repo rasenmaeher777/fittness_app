@@ -132,6 +132,10 @@ export function planFor(workoutId, dateId = state.today) {
 export function todaySessions() {
   return sessions().filter((s) => s.date === state.today && s.completed);
 }
+/** Ist das heutige Plan-Workout erledigt? Yoga allein zählt dafür nicht (nur für die Serie). */
+export function planDoneToday() {
+  return todaySessions().some((s) => s.kind !== 'yoga');
+}
 
 export function levelSummary() {
   return levelInfo(stats().xp);
@@ -273,9 +277,13 @@ export async function completeWorkout(run) {
   const { plan } = run;
   const s = settings();
   const date = run.date;
-  const alreadyDone = sessions().some((x) => x.date === date && x.completed);
+  // Yoga ist ein optionales Extra: Es zählt für die Serie, macht ein später am Tag
+  // absolviertes Plan-Workout aber nicht zum Bonus.
+  const isYoga = plan.kind === 'yoga';
+  const doneThatDay = sessions().filter((x) => x.date === date && x.completed);
+  const alreadyDone = isYoga ? doneThatDay.length > 0 : doneThatDay.some((x) => x.kind !== 'yoga');
   let kind = plan.kind;
-  if (run.completed && alreadyDone) kind = 'bonus';
+  if (run.completed && alreadyDone && !isYoga) kind = 'bonus';
 
   // Sätze sammeln (nur Hauptblöcke)
   const sets = [];
@@ -372,7 +380,7 @@ export async function completeWorkout(run) {
     earned = newBadges(BADGES, ctx, profile.badges || {});
   }
 
-  const xp = run.completed ? sessionXp({ kind, streak: streakAfter.current, levelUps: levelUps.length, badges: earned.length, factor: xpFactor(workoutProfile()) }) : 0;
+  const xp = run.completed ? sessionXp({ kind, streak: streakAfter.current, levelUps: levelUps.length, badges: earned.length, factor: xpFactor(workoutProfile()), extra: isYoga && alreadyDone }) : 0;
   const before = levelInfo(st.xp);
   newStats.xp = st.xp + xp;
   const after = levelInfo(newStats.xp);

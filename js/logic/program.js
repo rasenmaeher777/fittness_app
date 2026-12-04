@@ -164,7 +164,7 @@ function resolveItem(item, block, ctx, workout) {
       ...base,
       mode: 'time',
       sec: block.workSec || item.sec || 30,
-      perSide: false,
+      perSide: block.workSec ? false : !!item.perSide,
       stageIdx: null,
       stageLabel: load ? (item.zirkelLoad === 'one' ? `Eine Hantel · ${formatKg(load.kg)}` : 'Zirkel-Gewicht') : '',
       load,

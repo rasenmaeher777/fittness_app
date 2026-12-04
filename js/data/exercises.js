@@ -13,6 +13,7 @@ export const CATEGORIES = {
   pull: 'Pull',
   beine: 'Beine',
   core: 'Core',
+  yoga: 'Yoga',
 };
 
 export const EXERCISES = [
@@ -460,6 +461,61 @@ export const EXERCISES = [
       name: 'Langsame Bergsteiger', animation: 'mountain_climbers_leise',
       ausfuehrung: ['Hohe Plank', 'Knie langsam zur Brust, Fuß absetzen', 'Ohne Springen, Seite wechseln'],
     },
+  },
+
+  // ---------------- Yoga (nur im optionalen Yoga-Flow) ----------------
+  {
+    id: 'herabschauender_hund', name: 'Herabschauender Hund', kategorie: 'yoga', typ: 'time', proSeite: false,
+    ausfuehrung: ['Hände schulterbreit, Finger gespreizt', 'Hüfte hoch und nach hinten schieben', 'Fersen Richtung Boden, Knie dürfen leicht gebeugt sein', 'Im Wechsel ein Knie beugen und die Wade dehnen'],
+    fehler: ['Runder Rücken statt langer Wirbelsäule', 'Schultern zu den Ohren'], ausruestung: [],
+  },
+  {
+    id: 'stuhlhaltung', name: 'Stuhlhaltung', kategorie: 'yoga', typ: 'time', proSeite: false,
+    ausfuehrung: ['Füße hüftbreit, Gewicht auf den Fersen', 'Hüfte nach hinten unten, als ob du dich setzt', 'Arme lang nach oben, Bauch fest', 'Halten und ruhig atmen'],
+    fehler: ['Knie schieben weit über die Zehen', 'Hohlkreuz'], ausruestung: [],
+  },
+  {
+    id: 'krieger_2', name: 'Krieger II', kategorie: 'yoga', typ: 'time', proSeite: true,
+    ausfuehrung: ['Weiter Schritt, vorderer Fuß zeigt nach vorn', 'Vorderes Knie über den Knöchel beugen', 'Arme auf Schulterhöhe lang ziehen, Blick über die vordere Hand'],
+    fehler: ['Knie kippt nach innen', 'Oberkörper lehnt nach vorn'], ausruestung: [],
+  },
+  {
+    id: 'krieger_3', name: 'Krieger III', kategorie: 'yoga', typ: 'time', proSeite: true,
+    ausfuehrung: ['Gewicht auf ein Bein', 'Oberkörper nach vorn, hinteres Bein lang nach hinten heben', 'Körper und Bein bilden eine Linie, Hüfte bleibt gerade', 'Arme nach vorn oder seitlich zur Balance'],
+    fehler: ['Hüfte dreht zur Seite auf', 'Standbein ganz durchgedrückt'], ausruestung: [],
+    notiz: 'Wackelig? Die Fingerspitzen auf einen Stuhl legen.',
+  },
+  {
+    id: 'chaturanga', name: 'Plank → Chaturanga', kategorie: 'yoga', typ: 'time', proSeite: false,
+    ausfuehrung: ['Hohe Plank, Hände unter den Schultern', 'Langsam absenken, Ellbogen eng am Körper nach hinten', 'Kurz knapp über dem Boden halten, wieder hochdrücken'],
+    fehler: ['Hüfte hängt durch', 'Ellbogen gehen weit nach außen'], ausruestung: [],
+    notiz: 'Zu schwer? Die Knie ablegen.',
+  },
+  {
+    id: 'kobra', name: 'Kobra', kategorie: 'yoga', typ: 'time', proSeite: false,
+    ausfuehrung: ['Bauchlage, Hände neben der Brust', 'Becken und Fußrücken bleiben am Boden', 'Brust nach vorn oben heben, Ellbogen leicht gebeugt', 'Schultern weg von den Ohren'],
+    fehler: ['Nacken weit in den Nacken legen', 'Nur aus den Armen drücken'], ausruestung: [],
+  },
+  {
+    id: 'boot', name: 'Boot', kategorie: 'yoga', typ: 'time', proSeite: false,
+    ausfuehrung: ['Sitzen, Knie gebeugt, Füße am Boden', 'Oberkörper lang nach hinten lehnen', 'Füße abheben, Arme nach vorn', 'Stärker: Beine strecken'],
+    fehler: ['Runder Rücken', 'Luft anhalten'], ausruestung: [],
+  },
+  {
+    id: 'baum', name: 'Baum', kategorie: 'yoga', typ: 'time', proSeite: true,
+    ausfuehrung: ['Auf einem Bein stehen, Blick auf einen festen Punkt', 'Fußsohle an Wade oder Oberschenkel – nicht ans Knie', 'Hände vor der Brust, dann über den Kopf strecken'],
+    fehler: ['Fuß drückt gegen das Knie', 'Hüfte schiebt zur Seite'], ausruestung: [],
+  },
+  {
+    id: 'taube', name: 'Taube', kategorie: 'yoga', typ: 'time', proSeite: true,
+    ausfuehrung: ['Ein Knie nach vorn hinter die Hand, Unterschenkel quer', 'Hinteres Bein lang nach hinten', 'Erst aufrecht, dann mit dem Oberkörper nach vorn sinken'],
+    fehler: ['Becken kippt stark zur Seite'], ausruestung: [],
+    sicherheit: 'Bei Knieschmerzen: Rückenlage, Knöchel aufs andere Knie legen (Figur 4).',
+  },
+  {
+    id: 'liegende_drehung', name: 'Liegende Drehung', kategorie: 'yoga', typ: 'time', proSeite: true,
+    ausfuehrung: ['Rückenlage, Arme seitlich in T-Form', 'Ein Knie anziehen und über den Körper zur anderen Seite sinken lassen', 'Beide Schultern bleiben am Boden, Blick zur anderen Seite'],
+    fehler: ['Schulter hebt ab', 'Mit Schwung in die Drehung'], ausruestung: [],
   },
 ];
 

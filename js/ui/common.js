@@ -66,7 +66,7 @@ export function mountThumbs(root) {
 }
 
 /** Vorschau als Sheet. onStart optional (zeigt Start-Button). */
-export function openPreview(getPlan, { onStart, title } = {}) {
+export function openPreview(getPlan, { onStart, title, note } = {}) {
   let plan = getPlan();
   const sheet = openSheet('<div data-body></div>');
   const body = sheet.el.querySelector('[data-body]');
@@ -75,9 +75,9 @@ export function openPreview(getPlan, { onStart, title } = {}) {
     body.innerHTML = `
       <h2>${esc(title || plan.name)}</h2>
       <p class="muted small mt-8">ca. ${minutes(plan.estimatedSec)} Min · ${plan.focus.map(esc).join(', ')}</p>
-      ${plan.notes.map((n) => `<div class="notice mt-8">${ic('bulb')}<span>${esc(n)}</span></div>`).join('')}
+      ${[...(note ? [note] : []), ...plan.notes].map((n) => `<div class="notice mt-8">${ic('bulb')}<span>${esc(n)}</span></div>`).join('')}
       <div class="mt-8">${planOutlineHtml(plan, true)}</div>
-      <p class="small faint mt-16">Mit −/+ änderst du die Stufe einer Übung dauerhaft.</p>
+      ${plan.sections.some((sec) => sec.items.some((it) => it.stageIdx != null && it.progression)) ? '<p class="small faint mt-16">Mit −/+ änderst du die Stufe einer Übung dauerhaft.</p>' : ''}
       <div class="sheet-actions">
         <button class="btn btn-outline" data-close>Schließen</button>
         ${onStart ? '<button class="btn btn-primary" data-start>Start</button>' : ''}

@@ -44,3 +44,11 @@ test('Abzeichen werden nur einmal vergeben', () => {
   assert.deepEqual(got.sort(), ['dreierpack', 'erster_schritt', 'fruehaufsteher']);
   assert.deepEqual(newBadges(BADGES, ctx, { erster_schritt: 1, dreierpack: 1, fruehaufsteher: 1 }), []);
 });
+
+test('Yoga-Flow: 60 XP, halber Serien-Bonus, als Extra ohne Serien-Bonus', () => {
+  assert.equal(sessionXp({ kind: 'yoga', streak: 0 }), 60);
+  assert.equal(sessionXp({ kind: 'yoga', streak: 20 }), 110); // 60 + 100/2
+  assert.equal(sessionXp({ kind: 'yoga', streak: 20, factor: 1.5 }), 110); // feste Dauer, kein Faktor
+  assert.equal(sessionXp({ kind: 'yoga', streak: 20, extra: true }), 60);
+  assert.equal(sessionXp({ kind: 'yoga', streak: 0, extra: true, levelUps: 1, badges: 1 }), 60 + 25 + 50);
+});

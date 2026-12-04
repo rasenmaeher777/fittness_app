@@ -477,5 +477,114 @@ Object.assign(ANIMATIONS, {
   },
 });
 
+// ---------------- Yoga ----------------
+// Haltungen werden gehalten: lange Haltephasen, kleine Atembewegung zwischen den Keyframes.
+
+/** Herabschauender Hund: Arme und Rumpf in einer Linie, Beine gestreckt, Fersen Richtung Boden. */
+const dog = (extra = {}) => ({
+  hip: [80, 118], torso: 48, head: -25,
+  armN: { a: [48, 48] }, armF: { a: [46, 46] },
+  legN: { to: [52, FL], bend: 1 }, legF: { to: [49, FL], bend: 1 },
+  ...extra,
+});
+
+/** Krieger II (Frontansicht): vorderes Knie über dem Knöchel, hinteres Bein lang, Arme waagerecht. */
+const warrior2 = (hipY, armA) => ({
+  hip: [100, hipY], torso: 180,
+  arm: { a: [armA, armA] },
+  legR: { a: [90, 0] }, legL: { a: [-60, -60] }, footR: 90, footL: -60,
+});
+
+/** Baum (Frontansicht): Standbein links im Bild, rechter Fuß an der Innenseite des Oberschenkels. */
+const tree = (arm) => ({
+  hip: [100, 112], torso: 180,
+  arm,
+  legL: { a: [-1, -1] }, footL: -90,
+  legR: { to: [98, 150], bend: 1 }, footR: -10,
+});
+
+/** Liegende Drehung, von oben gesehen: Kopf rechts, Arme in T-Form. */
+const supineTop = (legR) => ({
+  hip: [86, 104], torso: 90, head: 0,
+  armR: { abs: true, a: [0, 0] }, armL: { abs: true, a: [180, 180] },
+  legL: { abs: true, a: [-96, -96] }, footL: -96,
+  legR, footR: -84,
+});
+
+Object.assign(ANIMATIONS, {
+  herabschauender_hund: {
+    view: 'side', props: {},
+    frames: [
+      [dog(), 1.8, 0.5],
+      [dog({ legN: { to: [60, 176], bend: 1 }, footN: 55 }), 1.1, 0.3],
+      [dog(), 1.8, 0.5],
+      [dog({ legF: { to: [57, 176], bend: 1 }, footF: 55 }), 1.1, 0.3],
+    ],
+  },
+  stuhlhaltung: {
+    view: 'side', props: {},
+    frames: [
+      [{ hip: [80, 140], torso: 152, head: -16, armN: { a: [170, 170] }, armF: { a: [168, 168] }, legN: { to: [100, FL], bend: 1 }, legF: { to: [97, FL], bend: 1 } }, 2.0, 0.55],
+      [{ hip: [79, 143], torso: 150, head: -16, armN: { a: [168, 168] }, armF: { a: [166, 166] }, legN: { to: [100, FL], bend: 1 }, legF: { to: [97, FL], bend: 1 } }, 2.0, 0.55],
+    ],
+  },
+  krieger_2: {
+    view: 'front', props: {},
+    frames: [
+      [warrior2(146, 90), 2.0, 0.55],
+      [warrior2(149, 92), 2.0, 0.55],
+    ],
+  },
+  krieger_3: {
+    view: 'side', still: 1, props: {},
+    frames: [
+      [stand(96, { legF: { to: [99, FL], bend: 1 }, legN: { a: [-12, -12] }, footN: 20, footF: 90, armN: { a: [172, 172] }, armF: { a: [170, 170] } }), 1.3, 0.3],
+      [{ hip: [92, 112], torso: 90, head: 24, armN: { a: [76, 76] }, armF: { a: [74, 74] }, legF: { to: [97, FL], bend: 1 }, legN: { a: [-90, -90] }, footN: 0, footF: 90 }, 2.4, 0.6],
+    ],
+  },
+  chaturanga: {
+    view: 'side', props: {}, slow: [0],
+    frames: [
+      [plank(36, 176, 132, [140, FL]), 1.6, 0.3],
+      [plank(36, 176, 164, [136, FL]), 1.4, 0.45],
+    ],
+  },
+  kobra: {
+    view: 'side', still: 1, props: {},
+    frames: [
+      [{ hip: [86, 178], torso: 92, head: 0, armN: { to: [112, FL], bend: -1 }, armF: { to: [109, FL], bend: -1 }, legN: { a: [-90, -90] }, legF: { a: [-91, -91] }, footN: -90 }, 1.3, 0.3],
+      [{ hip: [86, 178], torso: 124, arch: -9, head: -18, armN: { to: [116, FL], bend: -1 }, armF: { to: [113, FL], bend: -1 }, legN: { a: [-90, -90] }, legF: { a: [-91, -91] }, footN: -90 }, 2.0, 0.6],
+    ],
+  },
+  boot: {
+    view: 'side', still: 1, props: {},
+    frames: [
+      [{ hip: [96, 176], torso: -162, head: -6, armN: { a: [110, 110] }, armF: { a: [108, 108] }, legN: { to: [140, FL], bend: 1 }, legF: { to: [137, FL], bend: 1 } }, 1.4, 0.4],
+      [{ hip: [96, 176], torso: -135, head: -25, armN: { a: [90, 90] }, armF: { a: [88, 88] }, legN: { a: [128, 128] }, legF: { a: [126, 126] }, footN: 140 }, 2.2, 0.6],
+    ],
+  },
+  baum: {
+    view: 'front', still: 1, props: {},
+    frames: [
+      [tree({ to: [102, 92], bend: -1 }), 1.5, 0.45],
+      [tree({ to: [101, 24], bend: -1 }), 2.4, 0.6],
+    ],
+  },
+  taube: {
+    view: 'side', props: {},
+    frames: [
+      [{ hip: [90, 172], torso: 162, head: -10, armN: { to: [114, 179], bend: -1 }, armF: { to: [111, 179], bend: -1 }, legN: { a: [78, -92] }, legF: { a: [-82, -82] }, footN: -100, footF: -90 }, 2.0, 0.55],
+      [{ hip: [90, 172], torso: 100, head: 0, armN: { a: [92, 92] }, armF: { a: [90, 90] }, legN: { a: [78, -92] }, legF: { a: [-82, -82] }, footN: -100, footF: -90 }, 2.4, 0.6],
+    ],
+  },
+  liegende_drehung: {
+    view: 'front', still: 1, props: { floor: false },
+    frames: [
+      [supineTop({ abs: true, a: [-84, -84] }), 1.6, 0.35],
+      [supineTop({ abs: true, a: [-176, -84] }), 2.4, 0.6],
+    ],
+  },
+});
+
 // Zirkel-Gewicht hat keine eigene Bewegung – zeigt Curls.
 ANIMATIONS.zirkel_gewicht = ANIMATIONS.bizeps_curls;

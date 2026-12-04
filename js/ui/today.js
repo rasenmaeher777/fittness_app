@@ -47,7 +47,9 @@ export function render(root) {
   const next = nextTraining(today, store.state.profile?.programStart, store.settings());
   const untilNext = !next || next.date === addDays(today, 1) ? 'Bis morgen!' : `Bis ${WEEKDAYS_LONG[weekday(next.date)]}!`;
   const doneToday = store.todaySessions();
-  const isDone = streak.todayDone;
+  // Yoga hält die Serie, die Karte zeigt aber weiter das geplante Workout, bis es erledigt ist
+  const yogaDone = doneToday.some((s) => s.kind === 'yoga');
+  const isDone = plan ? store.planDoneToday() : streak.todayDone;
   const restDay = !plan && !isDone;
   const tip = tipForDate(today);
   const tier = flameTier(streak.current);
@@ -65,7 +67,7 @@ export function render(root) {
     return a;
   }, { min: 0, reps: 0, xp: 0 });
   // XP, die das heutige Workout (mindestens) bringt – gleiche Formel wie beim Speichern
-  const xpToday = isDone || !plan ? 0 : sessionXp({ kind: plan.kind, streak: streak.current + 1, factor: xpFactor(prof) });
+  const xpToday = isDone || !plan ? 0 : sessionXp({ kind: plan.kind, streak: streak.current + (streak.todayDone ? 0 : 1), factor: xpFactor(prof) });
   const xpLine = isDone || !xpToday
     ? `${fmtInt(lv.into)} / ${fmtInt(lv.needed)} XP bis Level ${lv.level + 1} · gesamt ${fmtInt(st.xp)} XP`
     : lv.into === 0
@@ -95,6 +97,7 @@ export function render(root) {
             <div class="hero-actions">
               <button class="btn btn-primary" data-a="restday">${ICONS.play} Trotzdem trainieren</button>
               <button class="btn btn-outline" data-a="rescue">${ICONS.lifebuoy} 8 Min</button>
+              <button class="btn btn-outline" data-a="yoga">${ICONS.yoga} Yoga</button>
             </div>
             <p class="tiny faint mt-8">Ein Workout am Ruhetag zählt für die Serie und bringt volle XP.</p>` : isDone ? `
             <div class="success-state">
@@ -106,12 +109,12 @@ export function render(root) {
                 <div class="kpi"><b data-count="${Math.round(todayStats.reps)}" data-count-key="today-reps" data-count-delay="80">${fmtInt(todayStats.reps)}</b><span>Wdh.</span></div>
                 <div class="kpi"><b data-count="${Math.round(todayStats.xp)}" data-count-key="today-xp" data-count-delay="160">${fmtInt(todayStats.xp)}</b><span>XP</span></div>
               </div>
-              <div class="hero-actions" style="justify-content:center"><button class="btn btn-outline" data-a="bonus">Noch ein Bonus-Workout</button></div>
+              <div class="hero-actions" style="justify-content:center"><button class="btn btn-outline" data-a="bonus">Noch ein Bonus-Workout</button><button class="btn btn-outline" data-a="yoga">${ICONS.yoga} Yoga-Flow</button></div>
               <p class="tiny faint mt-8">Bonus zählt nicht doppelt für die Serie, gibt aber XP.</p>
             </div>` : `
             <div class="hero-head">
               <div class="grow">
-                <div class="row wrap chips">${isSunday ? `<span class="chip on-dark">${ic('flag')} Wochenfinale · doppelte XP</span>` : ''}<span class="chip on-dark">Woche ${info.weekInCycle} · ${esc(info.phase.name)}</span>${deload ? '<span class="chip on-dark">Leichte Woche</span>' : ''}${plan.notes.map((n) => `<span class="chip on-dark note-chip">${ic('bulb')} ${esc(n)}</span>`).join('')}</div>
+                <div class="row wrap chips">${isSunday ? `<span class="chip on-dark">${ic('flag')} Wochenfinale · doppelte XP</span>` : ''}<span class="chip on-dark">Woche ${info.weekInCycle} · ${esc(info.phase.name)}</span>${deload ? '<span class="chip on-dark">Leichte Woche</span>' : ''}${yogaDone ? `<span class="chip on-dark">${ic('check')} Yoga erledigt</span>` : ''}${plan.notes.map((n) => `<span class="chip on-dark note-chip">${ic('bulb')} ${esc(n)}</span>`).join('')}</div>
                 <h1 class="mt-12">${esc(plan.name)}</h1>
                 <div class="meta"><span class="meta-i">${ic('timer')} ca. ${minutes(plan.estimatedSec)} Min</span><span>${plan.focus.map(esc).join(' · ')}</span></div>
               </div>
@@ -124,6 +127,7 @@ export function render(root) {
               <span class="hero-mini-wrap">
                 <button class="btn hero-mini" data-a="rescue" title="Wenig Zeit? 8-Min-Rettungsring">${ICONS.lifebuoy} 8 Min</button>
                 <button class="btn hero-mini" data-a="swap" title="Workout tauschen">${ICONS.swap} Tauschen</button>
+                <button class="btn hero-mini" data-a="yoga" title="Yoga-Flow · ca. 20 Min, zusätzlich zum Plan">${ICONS.yoga} Yoga</button>
               </span>
             </div>
             ${heroListHtml(plan)}`}
@@ -131,6 +135,7 @@ export function render(root) {
         ${isDone || restDay ? '' : `<div class="row wrap hero-extra" style="gap:8px">
           <button class="btn btn-outline btn-sm" data-a="rescue">${ICONS.lifebuoy} Wenig Zeit? 8-Min-Rettungsring</button>
           <button class="btn btn-outline btn-sm" data-a="swap">${ICONS.swap} Workout tauschen</button>
+          <button class="btn btn-outline btn-sm" data-a="yoga">${ICONS.yoga} Yoga-Flow</button>
         </div>`}
         ${askWeight ? `<section class="banner"><span class="banner-ic">${ICONS.scale}</span><div class="txt">Magst du dein Gewicht eintragen?</div><input class="input" style="width:92px" type="number" inputmode="decimal" step="0.1" min="30" max="250" placeholder="kg" data-bw><button class="btn btn-sm btn-primary" data-a="bw">OK</button><button class="icon-btn" style="width:34px;height:34px" data-a="bwno" aria-label="Später">${ICONS.close}</button></section>` : ''}
       </div>
@@ -210,6 +215,7 @@ async function act(a, plan, root) {
     case 'start': launchFromHero(plan, root); break;
     case 'preview': openPreview(() => store.planFor(store.todaysWorkoutId()), { onStart: launch }); break;
     case 'rescue': openPreview(() => store.planFor('rettungsring'), { onStart: launch, title: 'Rettungsring · 8 Minuten' }); break;
+    case 'yoga': openPreview(() => store.planFor('yoga'), { onStart: launch, title: 'Yoga-Flow · Kraft & Dehnung', note: 'Zusätzlich zum Plan: zählt für deine Serie und bringt 60 XP. Dein Plan-Workout bleibt offen.' }); break;
     case 'bonus': chooseWorkout('Bonus-Workout wählen', (id) => launch(store.planFor(id))); break;
     case 'swap': chooseWorkout('Workout für heute', (id) => { store.setSwap(id); toast(`Heute: ${WORKOUTS[id].name}`); }); break;
     case 'restday': chooseWorkout('Workout für heute', (id) => launch(store.planFor(id))); break;

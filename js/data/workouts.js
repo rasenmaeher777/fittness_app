@@ -188,6 +188,24 @@ export const WORKOUTS = {
     ],
     cooldown: [],
   },
+
+  // Optionales Extra (nicht im Wochenplan): Kraft- und Dehnhaltungen aus dem Yoga plus leichte Übungen.
+  yoga: {
+    id: 'yoga', name: 'Yoga-Flow', kind: 'yoga', focus: ['Kraft', 'Beweglichkeit', 'Balance'], calm: true,
+    noPhase: true, noProgression: true, fixedDuration: true,
+    warmup: [t('katze_kuh', 45), t('herabschauender_hund', 45), t('inchworm', 40), ps('weltbeste_dehnung', 30)],
+    blocks: [
+      {
+        id: 'K', label: 'Kraft-Flow', type: 'circuit', rounds: 2, rest: 10, roundRest: 30,
+        items: [t('stuhlhaltung', 40), ps('krieger_2', 30), ps('krieger_3', 20), t('chaturanga', 30), t('kobra', 25), t('kniebeuge_kg', 30)],
+      },
+      {
+        id: 'B', label: 'Rumpf & Balance', type: 'circuit', rounds: 1, rest: 10,
+        items: [t('boot', 30), { ex: 'seitstuetz', sec: 25 }, ps('baum', 30)],
+      },
+    ],
+    cooldown: [ps('taube', 45), ps('liegende_drehung', 30), t('kindhaltung', 60)],
+  },
 };
 
 /** Workout je Programmtag bei täglichem Training (0 = Tag 1 = der Wochentag, an dem du gestartet bist). */
