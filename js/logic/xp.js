@@ -12,9 +12,12 @@ export function streakBonus(streak) {
  * XP für eine abgeschlossene Session.
  * Bonus-Workouts (zweites Workout am Tag) bekommen keinen Serien-Bonus.
  * Rettungsring = halbe XP (auch beim Serien-Bonus).
+ * factor = gewählte Dauer im Workout-Profil (5–10 Min = 0,5 · 15–25 = 1 · 25–35 = 1,5);
+ * gilt für die Basis-XP, nicht für den Rettungsring (der dauert immer 8 Minuten).
  */
-export function sessionXp({ kind, streak = 0, levelUps = 0, badges = 0 }) {
+export function sessionXp({ kind, streak = 0, levelUps = 0, badges = 0, factor = 1 }) {
   let xp = XP_BASE[kind] ?? XP_BASE.normal;
+  if (kind !== 'rescue') xp = Math.round(xp * factor);
   if (kind !== 'bonus') {
     const sb = streakBonus(streak);
     xp += kind === 'rescue' ? Math.round(sb / 2) : sb;

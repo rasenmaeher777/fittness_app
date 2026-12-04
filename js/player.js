@@ -222,6 +222,7 @@ class Player {
     const { frac, remainMin } = this.progressFraction();
     const isRest = !s || s.kind !== 'work';
     this.root.classList.toggle('rest-mode', isRest);
+    this.root.classList.toggle('pause-mode', !!s && isRest);
     const workIdx = this.steps.filter((x, i) => x.kind === 'work' && i <= this.run.idx).length;
     const workTotal = this.steps.filter((x) => x.kind === 'work').length;
     const title = !s ? 'Gleich geht\'s los' : s.kind === 'work' ? s.blockLabel : (s.kind === 'setup' ? 'Hantel-Setup' : s.label);
@@ -233,6 +234,7 @@ class Player {
         <button class="icon-btn" data-a="pause" aria-label="${this.run.paused ? 'Weiter' : 'Pause'}">${this.run.paused ? ICONS.play : ICONS.pause}</button>
       </div>
       <div class="p-progress"><i style="width:${(frac * 100).toFixed(1)}%"></i></div>
+      ${s && isRest ? this.restBannerHtml(s) : ''}
       <div class="p-main">${this.mainHtml(s)}</div>
       <div class="p-bottom">${this.bottomHtml(s)}</div>
       ${this.run.paused ? `<div class="p-paused"><h2>Pausiert</h2><p class="muted">Lass dir Zeit.</p><button class="btn btn-primary btn-lg" data-a="pause">${ICONS.play} Weiter</button><button class="btn btn-ghost" data-a="exit">Workout beenden</button></div>` : ''}
@@ -248,6 +250,12 @@ class Player {
     this.updateLive();
   }
 
+  restBannerHtml(s) {
+    const word = s.kind === 'setup' ? 'Umbau' : s.transition ? 'Übergang' : 'Pause';
+    // --len: Schriftgröße passt sich der Wortlänge an, damit das Wort nie über den Rand läuft
+    return `<div class="p-rest-banner" aria-live="polite"><span style="--len:${word.length}">${word}</span></div>`;
+  }
+
   nextWork() {
     for (let i = Math.max(0, this.run.idx + 1); i < this.steps.length; i++) if (this.steps[i].kind === 'work') return this.steps[i];
     if (this.run.idx < 0) return this.steps.find((x) => x.kind === 'work');
@@ -255,8 +263,12 @@ class Player {
   }
 
   ring(inner) {
+    // In Pausen kühles Blau statt Orange/Türkis, damit man Pause und Übung sofort unterscheidet
+    const s = this.step();
+    const rest = s && s.kind !== 'work';
+    const [c0, c1] = rest ? ['#60A5FA', '#818CF8'] : this.plan.calm ? ['#14B8A6', '#0EA5E9'] : ['#F97316', '#DC4A0B'];
     return `<div class="p-ring-wrap">
-      <svg viewBox="0 0 120 120"><defs><linearGradient id="ringGrad" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${this.plan.calm ? '#14B8A6' : '#F97316'}"/><stop offset="1" stop-color="${this.plan.calm ? '#0EA5E9' : '#DC4A0B'}"/></linearGradient></defs>
+      <svg viewBox="0 0 120 120"><defs><linearGradient id="ringGrad" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${c0}"/><stop offset="1" stop-color="${c1}"/></linearGradient></defs>
         <circle class="p-ring-bg" cx="60" cy="60" r="54" fill="none" stroke-width="9"/>
         <circle class="p-ring-fg" cx="60" cy="60" r="54" fill="none" stroke-width="9" stroke-linecap="round" stroke-dasharray="${RING_C.toFixed(1)}" stroke-dashoffset="0"/>
       </svg>
@@ -275,12 +287,14 @@ class Player {
   mainHtml(s) {
     if (!s) {
       const n = this.nextWork();
-      return `<div class="p-col"><div class="p-figure-wrap"></div></div>
-        <div class="p-col">
-          <div class="p-name">${esc(n ? n.name : '')}</div>
-          <p class="p-stage">${esc(pickQuote('start', Date.now() / 86400000))}</p>
+      return `<div class="p-col p-fig-col"><div class="p-figure-wrap"></div></div>
+        <div class="p-col p-txt-col">
+          <div class="p-info p-info-top">
+            <div class="p-name">${esc(n ? n.name : '')}</div>
+            <p class="p-stage">${esc(pickQuote('start', Date.now() / 86400000))}</p>
+          </div>
           ${this.ring('<span class="p-big" data-live="big">5</span><span class="p-unit">Bereit?</span>')}
-          ${this.plan.notes.map((t) => `<span class="chip accent">${esc(t)}</span>`).join(' ')}
+          <div class="p-info p-info-bottom">${this.plan.notes.map((t) => `<span class="chip accent">${esc(t)}</span>`).join('')}</div>
         </div>`;
     }
     if (s.kind === 'work') {
@@ -301,15 +315,16 @@ class Player {
         const le = store.lastEntry(s.exId);
         if (le && le.reps && le.reps.length) last = `<p class="p-last">Letztes Mal: ${le.reps.join(' · ')}</p>`;
       }
-      return `<div class="p-col"><div class="p-figure-wrap"></div><div data-live="switch"></div></div>
-        <div class="p-col">
-          <div class="row" style="justify-content:center;gap:6px"><div class="p-name">${esc(s.name)}</div>
-            <button class="icon-btn" style="width:34px;height:34px" data-a="info" aria-label="Anleitung">${ICONS.info}</button></div>
-          ${s.stageLabel && !(s.load && s.load.kind !== 'household' && /kg/.test(s.stageLabel)) ? `<p class="p-stage">${esc(s.stageLabel)}</p>` : ''}
-          ${this.loadHtml(s.load)}
+      return `<div class="p-col p-fig-col"><div class="p-figure-wrap"></div><div data-live="switch"></div></div>
+        <div class="p-col p-txt-col">
+          <div class="p-info p-info-top">
+            <div class="row" style="justify-content:center;gap:6px"><div class="p-name">${esc(s.name)}</div>
+              <button class="icon-btn" style="width:34px;height:34px" data-a="info" aria-label="Anleitung">${ICONS.info}</button></div>
+            ${s.stageLabel && !(s.load && s.load.kind !== 'household' && /kg/.test(s.stageLabel)) ? `<p class="p-stage">${esc(s.stageLabel)}</p>` : ''}
+            ${this.loadHtml(s.load)}
+          </div>
           ${this.ring(ringInner)}
-          ${last}
-          <div class="p-hints">${hints.join('')}</div>
+          <div class="p-info p-info-bottom">${last}${hints.length ? `<div class="p-hints">${hints.join('')}</div>` : ''}</div>
         </div>`;
     }
     if (s.kind === 'setup') {
@@ -320,12 +335,14 @@ class Player {
     }
     // Pause / Übergang
     const n = this.steps[s.nextIndex] || this.nextWork();
-    return `<div class="p-col"><div class="p-figure-wrap"></div></div>
-      <div class="p-col">
-        <p class="p-stage">${s.transition ? 'Gleich:' : esc(pickQuote('pause', this.run.idx))}</p>
-        <div class="p-name">${n ? esc(n.name) : 'Geschafft'}</div>
-        ${n && n.stageLabel ? `<p class="p-stage">${esc(n.stageLabel)} · ${esc(n.targetText)}</p>` : n ? `<p class="p-stage">${esc(n.targetText)}</p>` : ''}
-        ${this.ring(`<span class="p-big" data-live="big">${s.sec}</span><span class="p-unit">${s.transition ? 'Übergang' : 'Pause'}</span>`)}
+    return `<div class="p-col p-fig-col"><div class="p-figure-wrap"></div></div>
+      <div class="p-col p-txt-col">
+        <div class="p-info p-info-top">
+          <p class="p-stage">${s.transition ? 'Gleich:' : esc(pickQuote('pause', this.run.idx))}</p>
+          <div class="p-name">${n ? esc(n.name) : 'Geschafft'}</div>
+          ${n && n.stageLabel ? `<p class="p-stage">${esc(n.stageLabel)} · ${esc(n.targetText)}</p>` : n ? `<p class="p-stage">${esc(n.targetText)}</p>` : ''}
+        </div>
+        ${this.ring(`<span class="p-big" data-live="big">${s.sec}</span><span class="p-unit">Sekunden</span>`)}
       </div>`;
   }
 
@@ -353,7 +370,11 @@ class Player {
     if (dur != null) {
       const remain = Math.max(0, dur - el);
       const sec = Math.ceil(remain - 0.001);
-      if (big) big.textContent = sec >= 60 && s && s.kind !== 'work' ? fmtClock(sec) : String(sec);
+      if (big) {
+        const clock = sec >= 60 && s && s.kind !== 'work';
+        big.textContent = clock ? fmtClock(sec) : String(sec);
+        big.classList.toggle('clock', clock); // „1:26“ ist breiter als „86“ – etwas kleiner, damit es im Ring bleibt
+      }
       if (fg) fg.style.strokeDashoffset = String((RING_C * (1 - remain / dur)).toFixed(1));
       // 3-2-1
       if (!this.run.paused && sec <= 3 && sec >= 1 && this.lastBeep !== sec && remain > 0.05) {
@@ -472,7 +493,7 @@ class Player {
     if (this.fig) { this.fig.destroy(); this.fig = null; }
     const { frac } = this.workStats();
     const completed = reachedEnd || frac >= COUNT_THRESHOLD;
-    this.root.classList.remove('rest-mode', 'calm');
+    this.root.classList.remove('rest-mode', 'pause-mode', 'calm');
     this.root.classList.add('done-mode');
     this.root.innerHTML = '<div class="loading"><div class="spinner"></div></div>';
     let summary;

@@ -4,7 +4,7 @@ import { esc, openSheet, toast } from '../util.js';
 import { addDays, weekday, mondayOf, WEEKDAYS_SHORT } from '../logic/dates.js';
 import { ICONS, ic } from './icons.js';
 import { dayStatus } from '../logic/streak.js';
-import { stagePosition, stepStage, stageLabel } from '../logic/program.js';
+import { stagePosition, stepStage, stageLabel, effectiveLevel } from '../logic/program.js';
 import { formatPerSide } from '../logic/plates.js';
 import { mountFigure } from '../anim/figure.js';
 import * as store from '../store.js';
@@ -15,16 +15,17 @@ let lastToday = null;
 export function weekStripHtml() {
   const { today, streak } = store.state;
   const done = store.doneDates();
+  const rest = store.isRestDay;
   // Anzeige immer als Kalenderwoche Montag bis Sonntag (Status je Tag unverändert aus der Serien-Logik)
   const start = mondayOf(today);
-  const label = { done: 'erledigt', joker: 'Joker eingesetzt', missed: 'verpasst', today: 'heute', future: 'kommt noch', none: '' };
+  const label = { done: 'erledigt', joker: 'Joker eingesetzt', missed: 'verpasst', today: 'heute', future: 'kommt noch', rest: 'Ruhetag', none: '' };
   return `<div class="week-strip" role="list" aria-label="Diese Woche">${Array.from({ length: 7 }, (_, i) => {
     const id = addDays(start, i);
     const d = WEEKDAYS_SHORT[weekday(id)];
-    const st = dayStatus(id, today, done, streak);
+    const st = dayStatus(id, today, done, streak, rest);
     const isToday = id === today;
     const num = id.slice(8).replace(/^0/, '');
-    const sym = st === 'done' ? ICONS.check : st === 'joker' ? ICONS.shield : st === 'missed' ? ICONS.close : num;
+    const sym = st === 'done' ? ICONS.check : st === 'joker' ? ICONS.shield : st === 'missed' ? ICONS.close : st === 'rest' ? ICONS.moon : num;
     const aria = `${d} ${num}.${isToday ? ', heute' : ''}${label[st] && st !== 'today' ? `, ${label[st]}` : ''}`;
     let pop = '';
     if (isToday) {
@@ -87,7 +88,7 @@ export function openPreview(getPlan, { onStart, title } = {}) {
     if (st) st.addEventListener('click', () => { sheet.close(); onStart(plan); });
     body.querySelectorAll('.stepper').forEach((sp) => sp.querySelectorAll('button').forEach((b) => b.addEventListener('click', async () => {
       const ex = sp.dataset.ex;
-      const cur = store.levels()[ex];
+      const cur = effectiveLevel(ex, store.levels(), store.settings());
       const nxt = stepStage(ex, cur, Number(b.dataset.d), store.settings());
       if (nxt == null) { toast(Number(b.dataset.d) > 0 ? 'Das ist schon die höchste Stufe.' : 'Das ist schon die leichteste Stufe.'); return; }
       await store.setLevel(ex, nxt);

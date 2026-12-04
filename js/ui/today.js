@@ -1,9 +1,10 @@
 // Screen "Heute"
 
 import { esc, greeting, openSheet, storage, toast, fmtInt, animateNumbers, fillBar, reducedMotion } from '../util.js';
-import { zonedParts, weekday, formatShort, addDays, WEEKDAYS_SHORT } from '../logic/dates.js';
+import { zonedParts, weekday, formatShort, addDays, WEEKDAYS_SHORT, WEEKDAYS_LONG } from '../logic/dates.js';
 import { flameTier } from '../logic/streak.js';
-import { WORKOUTS, WEEK_PLAN } from '../data/workouts.js';
+import { WORKOUTS } from '../data/workouts.js';
+import { nextTraining, xpFactor, isDaily } from '../logic/profile.js';
 import { tipForDate } from '../data/tips.js';
 import { flameSVG, ICONS, TIP_ICONS, ic } from './icons.js';
 import { sessionXp } from '../logic/xp.js';
@@ -40,18 +41,23 @@ export function render(root) {
   const name = store.displayName().split(' ')[0];
   const hour = zonedParts(new Date(), store.tz()).hour;
   const wid = store.todaysWorkoutId();
-  const plan = store.planFor(wid);
+  const plan = wid ? store.planFor(wid) : null; // null = Ruhetag
+  const prof = store.workoutProfile();
+  const daily = isDaily(prof);
+  const next = nextTraining(today, store.state.profile?.programStart, store.settings());
+  const untilNext = !next || next.date === addDays(today, 1) ? 'Bis morgen!' : `Bis ${WEEKDAYS_LONG[weekday(next.date)]}!`;
   const doneToday = store.todaySessions();
   const isDone = streak.todayDone;
+  const restDay = !plan && !isDone;
   const tip = tipForDate(today);
   const tier = flameTier(streak.current);
   const run = savedRun();
-  const isSunday = plan.sunday;
+  const isSunday = !!plan?.sunday;
   const deload = info.deload;
   const askWeight = weekday(today) === 6 && storage.get('momentum.bwAsk') !== today && !store.bodyweight().some((b) => b.date === today);
 
   // Workout-Karte: farbige „Bühne“ mit wanderndem Licht; erledigt = ruhige weiße Karte
-  const heroClass = isDone ? 'card hero-done' : `card hero ${isSunday ? 'sunday' : plan.calm ? 'calm' : 'ember'}`;
+  const heroClass = isDone ? 'card hero-done' : restDay ? 'card hero-rest' : `card hero ${isSunday ? 'sunday' : plan.calm ? 'calm' : 'ember'}`;
   const todayStats = doneToday.reduce((a, s) => {
     a.min += s.durationSec / 60;
     a.reps += (s.sets || []).reduce((x, y) => x + (y.reps || 0), 0);
@@ -59,7 +65,7 @@ export function render(root) {
     return a;
   }, { min: 0, reps: 0, xp: 0 });
   // XP, die das heutige Workout (mindestens) bringt – gleiche Formel wie beim Speichern
-  const xpToday = isDone ? 0 : sessionXp({ kind: plan.kind, streak: streak.current + 1 });
+  const xpToday = isDone || !plan ? 0 : sessionXp({ kind: plan.kind, streak: streak.current + 1, factor: xpFactor(prof) });
   const xpLine = isDone || !xpToday
     ? `${fmtInt(lv.into)} / ${fmtInt(lv.needed)} XP bis Level ${lv.level + 1} · gesamt ${fmtInt(st.xp)} XP`
     : lv.into === 0
@@ -75,11 +81,25 @@ export function render(root) {
     <div class="desk-grid today-grid">
       <div class="stack stagger">
         <section class="${heroClass} workout-hero">
-          ${isDone ? '' : '<div class="hero-glow" aria-hidden="true"><i></i><i></i><i></i></div>'}
-          ${isDone ? `
+          ${isDone || restDay ? '' : '<div class="hero-glow" aria-hidden="true"><i></i><i></i><i></i></div>'}
+          ${restDay ? `
+            <div class="hero-head">
+              <div class="grow">
+                <div class="row wrap chips"><span class="chip">Woche ${info.weekInCycle} · ${esc(info.phase.name)}</span></div>
+                <h1 class="mt-12">Ruhetag</h1>
+                <p class="muted mt-8">Erholung gehört zum Training. Deine Serie bleibt heute einfach stehen.</p>
+                ${next ? `<p class="mt-8">Nächstes Workout: <b>${esc(WEEKDAYS_LONG[weekday(next.date)])}</b> · ${esc(WORKOUTS[next.workoutId].name)}</p>` : ''}
+              </div>
+              <div class="rest-ic" aria-hidden="true">${ICONS.moon}</div>
+            </div>
+            <div class="hero-actions">
+              <button class="btn btn-primary" data-a="restday">${ICONS.play} Trotzdem trainieren</button>
+              <button class="btn btn-outline" data-a="rescue">${ICONS.lifebuoy} 8 Min</button>
+            </div>
+            <p class="tiny faint mt-8">Ein Workout am Ruhetag zählt für die Serie und bringt volle XP.</p>` : isDone ? `
             <div class="success-state">
               <div class="big done-ic">${ICONS.check}</div>
-              <h2>Erledigt! Bis morgen!</h2>
+              <h2>Erledigt! ${untilNext}</h2>
               <p class="muted mt-8">${doneToday.map((s) => esc(WORKOUTS[s.workoutId]?.name || 'Workout')).join(' + ')}</p>
               <div class="kpis mt-16">
                 <div class="kpi"><b data-count="${Math.round(todayStats.min)}" data-count-key="today-min">${Math.round(todayStats.min)}</b><span>Minuten</span></div>
@@ -108,7 +128,7 @@ export function render(root) {
             </div>
             ${heroListHtml(plan)}`}
         </section>
-        ${isDone ? '' : `<div class="row wrap hero-extra" style="gap:8px">
+        ${isDone || restDay ? '' : `<div class="row wrap hero-extra" style="gap:8px">
           <button class="btn btn-outline btn-sm" data-a="rescue">${ICONS.lifebuoy} Wenig Zeit? 8-Min-Rettungsring</button>
           <button class="btn btn-outline btn-sm" data-a="swap">${ICONS.swap} Workout tauschen</button>
         </div>`}
@@ -120,8 +140,8 @@ export function render(root) {
             ${flameSVG(tier, 'fh')}
             <div class="grow">
               ${streak.current > 0 ? `
-                <div class="streak-line"><span class="streak-num" data-count="${streak.current}" data-count-key="streak">${streak.current}</span><span class="streak-unit">${streak.current === 1 ? 'Tag' : 'Tage'} in Folge</span></div>
-                ${streak.longest > streak.current ? `<p class="small muted">Rekord: ${streak.longest} Tage</p>` : ''}` : `
+                <div class="streak-line"><span class="streak-num" data-count="${streak.current}" data-count-key="streak">${streak.current}</span><span class="streak-unit">${daily ? (streak.current === 1 ? 'Tag' : 'Tage') : (streak.current === 1 ? 'Training' : 'Trainings')} in Folge</span></div>
+                ${streak.longest > streak.current ? `<p class="small muted">Rekord: ${streak.longest} ${daily ? 'Tage' : 'Trainings'}</p>` : ''}` : `
                 <h2 class="streak-start">Starte heute deine Serie</h2>
                 <p class="small muted">Ein Workout heute – und deine Flamme brennt.${streak.longest ? ` Rekord: ${streak.longest} ${streak.longest === 1 ? 'Tag' : 'Tage'}.` : ''}</p>`}
               <div class="mt-8">${streak.jokerUsedThisWeek ? '<span class="chip">Joker diese Woche schon verbraucht</span>' : `<span class="chip joker">${ic('shield')} Wochen-Joker verfügbar</span>`}</div>
@@ -192,6 +212,7 @@ async function act(a, plan, root) {
     case 'rescue': openPreview(() => store.planFor('rettungsring'), { onStart: launch, title: 'Rettungsring · 8 Minuten' }); break;
     case 'bonus': chooseWorkout('Bonus-Workout wählen', (id) => launch(store.planFor(id))); break;
     case 'swap': chooseWorkout('Workout für heute', (id) => { store.setSwap(id); toast(`Heute: ${WORKOUTS[id].name}`); }); break;
+    case 'restday': chooseWorkout('Workout für heute', (id) => launch(store.planFor(id))); break;
     case 'resume': {
       const run = savedRun();
       if (run) resumePlayer(run, { onExit: () => window.dispatchEvent(new Event('hashchange')) });
@@ -212,11 +233,18 @@ async function act(a, plan, root) {
 }
 
 function chooseWorkout(title, onPick) {
+  // Workouts dieser Programmwoche (laut Workout-Profil) plus Rettungsring
   const start = store.weekStart()(store.state.today);
-  const items = [...WEEK_PLAN, 'rettungsring'].map((id, i) => {
+  const week = [];
+  for (let i = 0; i < 7; i++) {
+    const date = addDays(start, i);
+    const id = store.workoutIdOn(date);
+    if (id && !week.some((w) => w.id === id)) week.push({ id, label: WEEKDAYS_SHORT[weekday(date)] });
+  }
+  const items = [...week, { id: 'rettungsring', label: '🛟' }].map(({ id, label }) => {
     const p = store.planFor(id);
     return `<button class="list-item clickable" style="width:100%;background:none;border:0;text-align:left" data-id="${id}">
-      <div class="thumb" style="font-weight:700">${i < 7 ? WEEKDAYS_SHORT[weekday(addDays(start, i))] : '🛟'}</div>
+      <div class="thumb" style="font-weight:700">${label}</div>
       <div class="txt"><b>${esc(p.name)}</b><span>ca. ${minutes(p.estimatedSec)} Min · ${p.focus.map(esc).join(', ')}</span></div>${ICONS.chevron}</button>`;
   }).join('');
   const s = openSheet(`<h2>${esc(title)}</h2><div class="list mt-8">${items}</div>`);

@@ -12,6 +12,7 @@ import { getMessaging } from 'firebase-admin/messaging';
 import { zonedParts, timeToMinutes, addDays, weekStartOf } from '../js/logic/dates.js';
 import { programInfo, workoutIdForDate, buildWorkout } from '../js/logic/program.js';
 import { computeStreak } from '../js/logic/streak.js';
+import { isRestDay } from '../js/logic/profile.js';
 
 const WINDOW_MIN = 180; // max. 3 Stunden Verspätung tolerieren
 
@@ -102,6 +103,9 @@ async function main() {
     if (test) {
       message = { title: 'Test von Leibesertüchtigung 🔔', body: 'Wenn du das liest, funktionieren deine Erinnerungen.' };
     } else {
+      // Geplanter Ruhetag laut Workout-Profil: keine Erinnerung
+      if (isRestDay(s, today)) { skipped += 1; continue; }
+
       const doneSnap = await userDoc.ref.collection('sessions').where('date', '==', today).where('completed', '==', true).limit(1).get();
       if (!doneSnap.empty) { skipped += 1; continue; }
 
@@ -120,18 +124,17 @@ async function main() {
       const since = addDays(today, -120);
       const recent = await userDoc.ref.collection('sessions').where('date', '>=', since).get();
       const doneDates = new Set(recent.docs.map((d) => d.data()).filter((d) => d.completed).map((d) => d.date));
-      const sr = computeStreak(doneDates, today, (d) => weekStartOf(d, u.programStart));
+      const sr = computeStreak(doneDates, today, (d) => weekStartOf(d, u.programStart), (d) => isRestDay(s, d));
       const st = u.stats || {};
       let streak = sr.current;
       if (sr.firstDate === since && st.currentStreak > streak) streak = st.currentStreak;
       const streakTxt = streak === 1 ? '1 Tag' : `${streak} Tage`;
 
-      const workoutId = workoutIdForDate(today, u.programStart);
+      const workoutId = workoutIdForDate(today, u.programStart, s);
       const plan = buildWorkout(workoutId, {
         info: programInfo(u.programStart || today, today),
         levels: u.levels || {},
         settings: s,
-        quietMode: !!s.quietMode,
       });
       const vars = { workout: plan.name, min: Math.max(1, Math.round(plan.estimatedSec / 60)), streak: streakTxt };
       const seed = Number(today.replace(/-/g, ''));

@@ -135,6 +135,19 @@ export const EXERCISES = [
     startStufe: 0,
   },
   {
+    id: 'wand_liegestuetze', name: 'Schräge Liegestütze', kategorie: 'push', typ: 'reps', proSeite: false,
+    ausfuehrung: ['Hände schulterbreit an Wand, Arbeitsplatte oder Bettkante', 'Körper bildet eine gerade Linie', 'Brust kontrolliert zur Kante, Ellbogen etwa 45°', 'Wieder wegdrücken'],
+    fehler: ['Hüfte knickt ein', 'Kopf schiebt nach vorn'], ausruestung: ['Wand, Tisch oder Bett'],
+    stufen: [
+      bw('An der Wand', [10, 15]),
+      bw('An der Wand, Füße weiter weg', [10, 15]),
+      bw('An Tisch oder Arbeitsplatte', [8, 15]),
+      bw('An Bettkante oder Stuhl', [8, 15]),
+      bw('Auf den Knien am Boden', [8, 15]),
+    ],
+    startStufe: 0,
+  },
+  {
     id: 'stuhl_dips', name: 'Stuhl-Dips', kategorie: 'push', typ: 'reps', proSeite: false,
     ausfuehrung: ['Stuhl gegen die Wand stellen (oder Bettkante)', 'Schultern weg von den Ohren', 'Absenken, bis die Oberarme etwa waagerecht sind', 'Hochdrücken'],
     fehler: ['Zu tief (Schulterstress)', 'Schultern hochgezogen'], ausruestung: ['Stuhl'],
@@ -236,6 +249,46 @@ export const EXERCISES = [
     startStufe: 1,
   },
   {
+    id: 'tisch_rudern', name: 'Rudern am Tisch', kategorie: 'pull', typ: 'reps', proSeite: false,
+    ausfuehrung: ['Unter einen stabilen Tisch legen, Tischkante schulterbreit greifen', 'Körper gerade, Fersen am Boden', 'Brust zur Tischkante ziehen, Schulterblätter zusammen', 'Langsam ablassen'],
+    fehler: ['Hüfte hängt durch', 'Schultern ziehen zu den Ohren'], ausruestung: ['Stabiler Tisch (leichteste Stufe: Türrahmen)'],
+    sicherheit: 'Nur an einem Tisch, der dein Gewicht sicher trägt und nicht kippen kann.',
+    stufen: [
+      bw('Am Türrahmen (stehend, schräg zurücklehnen)', [10, 15]),
+      bw('Unter dem Tisch, Knie gebeugt', [8, 12]),
+      bw('Beine gestreckt', [8, 12]),
+      bw('Beine gestreckt + 2 s oben halten', [8, 12], { tempo: '2 s oben halten' }),
+      bw('Beine gestreckt + Tempo', [8, 12], { tempo: T }),
+      bw('Füße erhöht (Stuhl)', [6, 10]),
+    ],
+    startStufe: 1,
+  },
+  {
+    id: 'handtuch_zug', name: 'Handtuch-Latzug', kategorie: 'pull', typ: 'reps', proSeite: false,
+    ausfuehrung: ['Bauchlage, Handtuch über dem Kopf mit beiden Händen straff ziehen', 'Arme und Brust leicht anheben', 'Ellbogen zu den Rippen ziehen, das Handtuch bleibt gespannt', 'Wieder lang nach vorn strecken'],
+    fehler: ['Handtuch wird locker', 'Kopf in den Nacken'], ausruestung: ['Handtuch'],
+    stufen: [
+      bw('Standard', [10, 15]),
+      bw('2 s unten halten', [10, 15], { tempo: '2 s halten' }),
+      bw('Langsam (3 s nach vorn strecken)', [10, 15], { tempo: '3 s strecken' }),
+      { label: 'Mit 0,5-l-Flaschen statt Handtuch', last: 'flaschen05', ziel: [10, 15] },
+    ],
+    startStufe: 0,
+  },
+  {
+    id: 'handtuch_curls', name: 'Handtuch-Curls', kategorie: 'pull', typ: 'reps', proSeite: false,
+    ausfuehrung: ['Handtuch unter einen Fuß legen, Enden greifen (stehend oder auf der Stuhlkante)', 'Ellbogen fest am Körper', 'Der Fuß drückt nach unten und gibt Widerstand, du ziehst hoch', 'Unter Spannung langsam ablassen'],
+    fehler: ['Schwung aus dem Rücken', 'Fuß gibt keinen Widerstand'], ausruestung: ['Handtuch'],
+    stufen: [
+      bw('Leichter Widerstand', [10, 15]),
+      bw('Kräftiger Widerstand', [8, 12]),
+      bw('Kräftig + Tempo', [8, 12], { tempo: T }),
+      { label: 'Rucksack-Curls', last: 'rucksack', ziel: [10, 15] },
+      { label: 'Rucksack-Curls + Tempo', last: 'rucksack', ziel: [8, 12], tempo: T },
+    ],
+    startStufe: 1,
+  },
+  {
     id: 'zirkel_gewicht', name: 'Zirkel-Gewicht', kategorie: 'pull', typ: 'reps', proSeite: false, nurGewicht: true,
     ausfuehrung: ['Gemeinsames Hantelgewicht für den Samstags-Zirkel'], fehler: [], ausruestung: ['2 Kurzhanteln'],
     stufen: [G(0, null), G(1, null), G(2, null), G(3, null)],
@@ -268,6 +321,23 @@ export const EXERCISES = [
       bw('Bulgarian + Tempo', [8, 12], { tempo: T }),
       G(0, [8, 12]), G(1, [8, 12]), G(2, [8, 12]), G(3, [8, 12]),
       G(3, [8, 12], { tempo: T }),
+      // Nur ohne Hanteln (hängen hinten an, damit gespeicherte Stufen gleich bleiben)
+      bw('Bulgarian + 2 s Pause unten', [8, 12], { tempo: '2 s Pause unten', nurOhneHanteln: true }),
+      { label: 'Bulgarian mit Rucksack', last: 'rucksack', ziel: [8, 12], nurOhneHanteln: true },
+    ],
+    startStufe: 1,
+  },
+  {
+    id: 'kniebeuge', name: 'Kniebeuge', kategorie: 'beine', typ: 'reps', proSeite: false,
+    ausfuehrung: ['Füße etwas breiter als die Hüfte', 'Hüfte nach hinten, Brust bleibt oben', 'So tief, wie es sauber geht – Fersen bleiben unten', 'Über die ganzen Füße aufstehen'],
+    fehler: ['Knie fallen nach innen', 'Fersen heben ab'], ausruestung: ['Stuhl (leichteste Stufe)'],
+    stufen: [
+      bw('Zum Stuhl (kurz antippen)', [10, 15]),
+      bw('Frei', [15, 25]),
+      bw('Frei + Tempo', [12, 20], { tempo: T }),
+      bw('2 s Pause unten', [12, 20], { tempo: '2 s Pause unten' }),
+      { label: 'Rucksack vor der Brust', last: 'rucksack', ziel: [12, 20] },
+      { label: 'Rucksack + Tempo', last: 'rucksack', ziel: [10, 15], tempo: T },
     ],
     startStufe: 1,
   },
@@ -404,11 +474,33 @@ export function getExercise(id) {
 /** Übungen mit Stufenleiter (für Bibliothek, Onboarding, Fortschritt). */
 export const LADDER_EXERCISES = EXERCISES.filter((e) => e.stufen && e.stufen.length);
 
-export function defaultLevels() {
+/**
+ * Startstufen. Je nach Intensität des Workout-Profils:
+ * sanft = leichteste Stufe, normal = startStufe, fordernd = eine Stufe höher.
+ */
+export function defaultLevels(intensitaet = 'normal') {
   const out = {};
-  for (const e of LADDER_EXERCISES) out[e.id] = e.startStufe ?? 0;
+  for (const e of LADDER_EXERCISES) {
+    const base = e.startStufe ?? 0;
+    out[e.id] = intensitaet === 'sanft' ? 0 : intensitaet === 'fordernd' ? Math.min(e.stufen.length - 1, base + 1) : base;
+  }
   return out;
 }
+
+/** Ersatz ohne Hanteln: Hantelübung → Übung mit Körpergewicht/Möbeln. */
+export const OHNE_HANTELN = {
+  schulterdruecken: 'pike_liegestuetze',
+  bodendruecken: 'enge_liegestuetze',
+  seitheben: 'ytw',
+  trizeps_ueberkopf: 'stuhl_dips',
+  rudern_einarmig: 'tisch_rudern',
+  rudern_vorgebeugt: 'tisch_rudern',
+  pullover: 'handtuch_zug',
+  bizeps_curls: 'handtuch_curls',
+  goblet_squat: 'kniebeuge',
+  sumo_squat: 'kniebeuge',
+  rdl: 'einbein_kreuzheben',
+};
 
 /** Ist die Übung in dieser Stufe pro Seite? */
 export function isPerSide(ex, stage) {

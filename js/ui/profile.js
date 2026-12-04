@@ -4,6 +4,7 @@ import { esc, fmtInt, openSheet } from '../util.js';
 import { BADGES } from '../data/badges.js';
 import { ICONS } from './icons.js';
 import { avatarHtml } from './today.js';
+import { profileSummary } from '../logic/profile.js';
 import * as store from '../store.js';
 
 export function render(root) {
@@ -25,6 +26,7 @@ export function render(root) {
           <div class="xp-bar mt-16"><i style="width:${(lv.progress * 100).toFixed(1)}%"></i></div>
           <p class="small muted mt-8">${fmtInt(st.xp)} XP gesamt · noch ${fmtInt(lv.needed - lv.into)} XP bis Level ${lv.level + 1}</p>
         </section>
+        <a class="card row" href="#/workout-profil" style="color:inherit"><div class="thumb thumb-ic">${ICONS.dumbbell}</div><div class="grow"><h3>Workout-Profil</h3><p class="small muted">${esc(profileSummary(store.workoutProfile()))}</p></div>${chevron}</a>
         <a class="card row" href="#/bibliothek" style="color:inherit"><div class="thumb thumb-ic">${ICONS.book}</div><div class="grow"><h3>Übungsbibliothek</h3><p class="small muted">Animationen, Anleitungen und Stufen</p></div>${chevron}</a>
         <a class="card row" href="#/einstellungen" style="color:inherit"><div class="thumb thumb-ic">${ICONS.settings}</div><div class="grow"><h3>Einstellungen</h3><p class="small muted">Hanteln, Erinnerungen, Programm, Daten zurücksetzen</p></div>${chevron}</a>
       </div>

@@ -3,8 +3,9 @@
 
 import { diffDays, weekday } from './dates.js';
 import { resolveLoad, loadShort, setupText, formatKg, DEFAULT_PLATE_SETTINGS } from './plates.js';
-import { EXERCISE_MAP, isPerSide, isSlowEccentric } from '../data/exercises.js';
-import { WORKOUTS, WEEK_PLAN } from '../data/workouts.js';
+import { EXERCISE_MAP, OHNE_HANTELN, isPerSide, isSlowEccentric } from '../data/exercises.js';
+import { WORKOUTS } from '../data/workouts.js';
+import { profileFromSettings, workoutIdForDate as profileWorkoutForDate } from './profile.js';
 
 export const CYCLE_WEEKS = 12;
 
@@ -40,8 +41,9 @@ export function programDay(dateId, programStart) {
   return (((diffDays(dateId, programStart)) % 7) + 7) % 7;
 }
 
-export function workoutIdForDate(dateId, programStart) {
-  return WEEK_PLAN[programDay(dateId, programStart)];
+/** Workout eines Tages laut Workout-Profil (null = Ruhetag). Ohne Profil: täglich, Standardplan. */
+export function workoutIdForDate(dateId, programStart, settings = {}) {
+  return profileWorkoutForDate(dateId, programStart, settings);
 }
 
 // ---------------------------------------------------------------------------
@@ -58,17 +60,34 @@ export function levelFor(exId, levels) {
 /**
  * Stufen, die mit dem aktuellen Hantel-Setup sinnvoll sind. Reine Gewichtsstufen,
  * deren Gewicht nicht erreichbar ist, fallen weg (sie wären Duplikate der höchsten Stufe).
+ * Ohne Hanteln (Workout-Profil) fallen alle Hantelstufen weg, dafür zählen Stufen mit nurOhneHanteln.
  */
 export function availableStages(exId, settings = DEFAULT_PLATE_SETTINGS) {
   const ex = EXERCISE_MAP[exId];
   if (!ex || !ex.stufen) return [];
+  const ohne = profileFromSettings(settings).ausruestung === 'keine';
   const out = [];
   ex.stufen.forEach((st, i) => {
+    if (st.nurOhneHanteln && !ohne) return;
     const load = resolveLoad(st.last, settings);
+    if (ohne && load && (load.kind === 'pair' || load.kind === 'single')) return;
     if (load && load.capped && !st.tempo) return;
     out.push(i);
   });
   return out.length ? out : ex.stufen.map((_, i) => i);
+}
+
+/**
+ * Stufe, die tatsächlich trainiert wird: die gespeicherte Stufe, falls sie mit der
+ * Ausrüstung möglich ist, sonst die nächstleichtere verfügbare (bzw. die leichteste).
+ */
+export function effectiveLevel(exId, levels, settings = DEFAULT_PLATE_SETTINGS) {
+  const raw = levelFor(exId, levels);
+  if (raw == null) return null;
+  const avail = availableStages(exId, settings);
+  if (avail.includes(raw)) return raw;
+  const lower = avail.filter((i) => i < raw);
+  return lower.length ? lower[lower.length - 1] : avail[0];
 }
 
 /** Nächste verfügbare Stufe nach oben/unten (oder null). */
@@ -155,7 +174,7 @@ function resolveItem(item, block, ctx, workout) {
     };
   }
 
-  const stageIdx = item.fixedStage ?? levelFor(ex.id, levels);
+  const stageIdx = item.fixedStage ?? effectiveLevel(ex.id, levels, settings);
   const stage = ex.stufen[stageIdx];
   const perSide = isPerSide(ex, stage);
   let load = resolveLoad(stage.last, settings);
@@ -193,24 +212,83 @@ function zirkelLoad(kind, levels, settings) {
   return pair;
 }
 
-function adjustRest(sec, info, workout) {
+function adjustRest(sec, info, workout, fordernd) {
   if (workout.noPhase || sec == null) return sec;
   let r = sec;
   if (info.intro) r += 15;
-  if (!info.deload && info.phase.id === 'intensitaet' && r >= 30) r = Math.max(30, r - 15);
+  if (!info.deload && !workout.sanft && info.phase.id === 'intensitaet' && r >= 30) r = Math.max(30, r - 15);
+  // Fordernd: dichter trainieren (auch in leichten Wochen, nur nicht in der Einstiegswoche)
+  if (fordernd && !info.intro && r >= 30) r = Math.max(20, r - 15);
   return r;
 }
 
+/** Finisher für "Fordernd": kurzer, harter Zirkel am Ende. */
+const FINISHER = {
+  id: 'F', label: 'Finisher', type: 'circuit', rounds: 2, rest: 10, roundRest: 20, workSec: 30, noInput: true,
+  items: [{ ex: 'mountain_climbers' }, { ex: 'kniebeuge_kg' }, { ex: 'plank_tippen' }],
+};
+
 /**
- * Löst ein Workout für einen Tag auf: Phasenregeln, Stufen, Gewichte.
- * ctx = { info, levels, settings, quietMode }
+ * Workout-Definition an das Profil anpassen: Ersatzübungen ohne Hanteln, Dauer, Finisher.
+ * Liefert eine neue Definition (das Original bleibt unverändert).
+ */
+export function adaptDefinition(def, profile) {
+  const ohne = profile.ausruestung === 'keine';
+  const sanft = def.stil === 'sanft';
+  const fordernd = profile.intensitaet === 'fordernd' && !sanft && !def.noPhase;
+  const dauer = def.fixedDuration ? 'mittel' : profile.dauer;
+  const swap = (it) => {
+    const to = ohne ? OHNE_HANTELN[it.ex] : null;
+    if (!to) return it;
+    const { zirkelLoad, ...rest } = it;
+    return { ...rest, ex: to, ersetzt: it.ex };
+  };
+  let warmup = def.warmup;
+  let cooldown = def.cooldown;
+  let blocks = def.blocks.map((b) => ({ ...b, items: b.type === 'flow' ? b.items : b.items.map(swap) }));
+  if (fordernd && def.kind === 'normal' && dauer !== 'kurz') blocks.push(FINISHER);
+
+  if (dauer === 'kurz') {
+    const keep = def.kurz || [blocks[0].id];
+    warmup = warmup.slice(0, 2);
+    cooldown = cooldown.slice(0, 1);
+    // Ein (beim Wochenfinale zwei) Blöcke, max. 2 Runden, Zirkel mit max. 3 Übungen, kürzere Rundenpausen
+    blocks = blocks.filter((b) => keep.includes(b.id)).map((b) => (b.type === 'flow'
+      ? { ...b, items: b.items.slice(0, 6) }
+      : {
+        ...b,
+        rounds: Math.min(b.rounds, b.type === 'straight' ? 3 : 2),
+        items: b.type === 'circuit' ? b.items.slice(0, 3) : b.items,
+        roundRest: b.roundRest != null ? Math.min(b.roundRest, 45) : b.roundRest,
+      }));
+  } else if (dauer === 'lang') {
+    blocks = blocks.map((b) => {
+      if (b.type === 'flow') return { ...b, items: b.items.map((it) => (it.sec ? { ...it, sec: it.sec + 15 } : it)) };
+      if (b.id === FINISHER.id) return b;
+      return { ...b, rounds: b.rounds + 1 };
+    });
+  }
+
+  let feedback = def.feedback;
+  if (feedback) feedback = feedback.filter((id) => !(ohne && (id === 'zirkel_gewicht' || OHNE_HANTELN[id])));
+  return { ...def, warmup, cooldown, blocks, feedback, sanft, fordernd, dauer };
+}
+
+/**
+ * Löst ein Workout für einen Tag auf: Workout-Profil, Phasenregeln, Stufen, Gewichte.
+ * ctx = { info, levels, settings } – das Workout-Profil steckt in settings.profil.
+ * ctx.quietMode überschreibt "Keine Sprünge" (nur für Tests).
  */
 export function buildWorkout(workoutId, ctx) {
-  const def = WORKOUTS[workoutId];
-  if (!def) throw new Error(`Unbekanntes Workout: ${workoutId}`);
+  const base = WORKOUTS[workoutId];
+  if (!base) throw new Error(`Unbekanntes Workout: ${workoutId}`);
   const settings = { ...DEFAULT_PLATE_SETTINGS, ...(ctx.settings || {}) };
+  const profile = profileFromSettings(settings);
+  const def = adaptDefinition(base, profile);
   const info = ctx.info || programInfo(null, '2000-01-03');
-  const c = { levels: ctx.levels || {}, settings, quietMode: !!(ctx.quietMode ?? settings.quietMode) };
+  // Sanft: grundsätzlich ohne Sprünge
+  const quiet = ctx.quietMode ?? (profile.keineSpruenge || def.sanft);
+  const c = { levels: ctx.levels || {}, settings, quietMode: !!quiet };
   const phased = !def.noPhase;
   const isAufbauPlus = phased && !info.deload && (info.phase.id === 'aufbau' || info.phase.id === 'intensitaet');
   const notes = [];
@@ -240,20 +318,24 @@ export function buildWorkout(workoutId, ctx) {
       continue;
     }
     let rounds = b.rounds;
-    if (isAufbauPlus && def.phaseBlockA && b.id === 'A') rounds += 1;
+    // Bei 5–10 Min bleibt die Dauer gleich: Steigerung dort nur über Stufen
+    if (isAufbauPlus && def.phaseBlockA && b.id === 'A' && def.dauer !== 'kurz') rounds += 1;
     if (phased && info.deload) rounds = Math.max(b.id === 'A' ? 2 : 1, rounds - 1);
-    const amrap = isAufbauPlus && !info.intro && def.phaseBlockA && b.id === 'A';
+    // Letzter Satz bis kurz vor Muskelversagen: ab Aufbau, bei "Fordernd" ab Woche 2. Nie bei "Sanft".
+    const amrap = !def.sanft && !info.intro && !info.deload && def.phaseBlockA && b.id === 'A'
+      && (isAufbauPlus || (phased && def.fordernd));
     const items = b.items.map((it) => {
       const r = resolveItem(it, b, c, def);
-      if (phased && !info.deload && info.phase.id === 'intensitaet' && r.mode === 'reps' && !r.tempo) {
+      if (it.ersetzt) r.ersetzt = it.ersetzt;
+      if (phased && !def.sanft && !info.deload && info.phase.id === 'intensitaet' && r.mode === 'reps' && !r.tempo) {
         r.hintTempo = INTENSITY_TEMPO;
       }
       return r;
     });
     sections.push({
       kind: 'block', id: b.id, label: b.label || `Block ${b.id}`, type: b.type, rounds,
-      rest: adjustRest(b.rest, info, def),
-      roundRest: adjustRest(b.roundRest ?? b.rest, info, def),
+      rest: adjustRest(b.rest, info, def, def.fordernd),
+      roundRest: adjustRest(b.roundRest ?? b.rest, info, def, def.fordernd),
       workSec: b.workSec || null,
       amrapLastRound: amrap,
       zirkel: !!b.zirkel,
@@ -283,6 +365,7 @@ export function buildWorkout(workoutId, ctx) {
   const plan = {
     id: def.id, name: def.name, kind: def.kind, focus: def.focus,
     calm: !!def.calm, sunday: !!def.sunday, noProgression: !!def.noProgression,
+    stil: def.sanft ? 'sanft' : def.fordernd ? 'fordernd' : 'normal', dauer: def.dauer,
     info, notes, sections, feedback,
   };
   plan.steps = buildSteps(plan);

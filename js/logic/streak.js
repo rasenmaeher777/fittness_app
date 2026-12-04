@@ -3,13 +3,17 @@
 
 import { addDays, mondayOf } from './dates.js';
 
+const NEVER = () => false;
+
 /**
  * Berechnet die Serie bis einschließlich `today`.
  * Regeln: 1 Joker pro Woche, wird automatisch für einen verpassten Tag eingesetzt,
  * solange eine Serie läuft. Heute ist bis Mitternacht offen.
+ * Geplante Ruhetage (isRest) sind neutral: Sie verlängern die Serie nicht und reißen sie nicht.
+ * Wer an einem Ruhetag trotzdem trainiert, bekommt den Tag aber gutgeschrieben.
  * weekStart(id) liefert den ersten Tag der Woche (Standard: Montag; in der App: Programmstart-Wochentag).
  */
-export function computeStreak(doneDates, today, weekStart = mondayOf) {
+export function computeStreak(doneDates, today, weekStart = mondayOf, isRest = NEVER) {
   const done = new Set([...doneDates].filter((d) => d <= today));
   const sorted = [...done].sort();
   const empty = {
@@ -29,8 +33,8 @@ export function computeStreak(doneDates, today, weekStart = mondayOf) {
     if (done.has(d)) {
       streak += 1;
       if (streak > longest) longest = streak;
-    } else if (d === today) {
-      // heute noch offen
+    } else if (d === today || isRest(d)) {
+      // heute noch offen bzw. geplanter Ruhetag
     } else {
       const wk = weekStart(d);
       if (streak > 0 && !jokerWeeks.has(wk)) {
@@ -58,23 +62,27 @@ export function computeStreak(doneDates, today, weekStart = mondayOf) {
 }
 
 /** Status eines Tages für Wochenleiste und Kalender. */
-export function dayStatus(id, today, done, streakResult) {
+export function dayStatus(id, today, done, streakResult, isRest = NEVER) {
   if (done.has(id)) return 'done';
   if (streakResult.jokerDays.includes(id)) return 'joker';
+  if (isRest(id)) return 'rest';
   if (id === today) return 'today';
   if (id > today) return 'future';
   if (!streakResult.firstDate || id < streakResult.firstDate) return 'none';
   return 'missed';
 }
 
-/** Gab es eine komplette Woche (7 Tage ab Wochenbeginn) mit 7 Trainingstagen ohne Joker? */
-export function hasPerfectWeek(doneDates, today, weekStart = mondayOf) {
+/** Gab es eine komplette Woche (7 Tage ab Wochenbeginn), in der jeder Trainingstag erledigt war (ohne Joker)? */
+export function hasPerfectWeek(doneDates, today, weekStart = mondayOf, isRest = NEVER) {
   const done = new Set(doneDates);
   const mondays = new Set([...done].map(weekStart));
   for (const mo of mondays) {
     if (addDays(mo, 6) > today) continue;
     let all = true;
-    for (let i = 0; i < 7; i++) if (!done.has(addDays(mo, i))) { all = false; break; }
+    for (let i = 0; i < 7; i++) {
+      const d = addDays(mo, i);
+      if (!done.has(d) && !isRest(d)) { all = false; break; }
+    }
     if (all) return true;
   }
   return false;

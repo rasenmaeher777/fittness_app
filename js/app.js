@@ -14,6 +14,7 @@ import * as progress from './ui/progress.js';
 import * as profile from './ui/profile.js';
 import * as settingsView from './ui/settings.js';
 import * as library from './ui/library.js';
+import * as workoutProfile from './ui/workoutprofile.js';
 import * as onboarding from './ui/onboarding.js';
 import * as login from './ui/login.js';
 import * as dev from './ui/dev.js';
@@ -98,7 +99,7 @@ function route() {
   }
   const hash = location.hash.replace(/^#\/?/, '') || 'heute';
   const [r, arg] = hash.split('/');
-  const tab = TABS.some((t) => t.route === r) ? r : r === 'bibliothek' ? 'profil' : r === 'dev' ? 'einstellungen' : 'heute';
+  const tab = TABS.some((t) => t.route === r) ? r : r === 'bibliothek' || r === 'workout-profil' ? 'profil' : r === 'dev' ? 'einstellungen' : 'heute';
   showChrome(true);
   renderTabbar(tab);
   window.scrollTo(0, 0);
@@ -109,6 +110,7 @@ function route() {
       case 'profil': profile.render(view); break;
       case 'einstellungen': settingsView.render(view, { onSignOut: signOut, onReset: () => { location.hash = '#/heute'; route(); } }); break;
       case 'bibliothek': arg ? library.renderDetail(view, arg) : library.renderList(view); break;
+      case 'workout-profil': workoutProfile.render(view); break;
       case 'dev': dev.render(view); break;
       default: today.render(view);
     }

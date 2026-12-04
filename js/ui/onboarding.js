@@ -1,9 +1,13 @@
-// Onboarding (4 Schritte) und Installationsanleitung.
+// Onboarding (Willkommen, Workout-Profil, Hanteln*, Startstufen, Erinnerungen) und Installationsanleitung.
+// * nur mit Kurzhanteln
 
 import { esc, toast, isStandalone, isIOS } from '../util.js';
 import { pairLevels, singleLevels, formatKg } from '../logic/plates.js';
-import { LADDER_EXERCISES, defaultLevels } from '../data/exercises.js';
-import { stageLabel, availableStages } from '../logic/program.js';
+import { EXERCISE_MAP, defaultLevels } from '../data/exercises.js';
+import { stageLabel, availableStages, buildWorkout, effectiveLevel } from '../logic/program.js';
+import { DEFAULT_PROFILE, planWorkoutIds } from '../logic/profile.js';
+import { todayId } from '../logic/dates.js';
+import { mountProfileEditor, weekPreviewHtml } from './workoutprofile.js';
 import { ICONS } from './icons.js';
 import { enablePush, pushSupported } from '../push.js';
 import * as store from '../store.js';
@@ -28,10 +32,24 @@ export function render(root, { onDone }) {
     settings: {
       barWeight: 5.6, plates: { '2.5': 4, '1.2': 4 }, maxPlatesPerSide: 4,
       reminderFirst: '18:00', reminderSecond: '21:00', remindersEnabled: false, timezone: tz,
+      profil: { ...DEFAULT_PROFILE },
     },
-    levels: defaultLevels(),
+    levels: defaultLevels(DEFAULT_PROFILE.intensitaet),
   };
   let step = 0;
+  const today = todayId(tz);
+
+  /** Stufen-Übungen, die im gewählten Plan vorkommen (in Plan-Reihenfolge). */
+  const planExercises = () => {
+    const ids = [];
+    for (const wid of planWorkoutIds(draft.settings.profil)) {
+      const p = buildWorkout(wid, { levels: draft.levels, settings: draft.settings });
+      for (const sec of p.sections) for (const it of sec.items) {
+        if (it.stageIdx != null && it.progression && !ids.includes(it.exId)) ids.push(it.exId);
+      }
+    }
+    return ids.map((id) => EXERCISE_MAP[id]).filter((e) => e && !e.nurGewicht);
+  };
 
   const preview = () => {
     const p = pairLevels(draft.settings);
@@ -40,16 +58,19 @@ export function render(root, { onDone }) {
       <p class="label mt-12">Einzeln (eine Hantel)</p><div class="weights-preview">${e.map((l) => `<span class="chip">${formatKg(l.kg)}</span>`).join('')}</div>`;
   };
 
-  const steps = [
-    () => `<h1>Willkommen bei Leibesertüchtigung 👋</h1>
-      <p class="muted mt-8">Jeden Tag ein bisschen stärker. So läuft's:</p>
+  const STEPS = {
+    welcome: () => `<h1>Willkommen bei Leibesertüchtigung 👋</h1>
+      <p class="muted mt-8">Regelmäßig ein bisschen stärker. So läuft's:</p>
       <div class="principles mt-16">
-        <div class="principle"><div class="ic">${ICONS.timer}</div><div><b>Täglich kurz</b><p class="small muted">15–20 Minuten zuhause, mit deinen Hanteln und Möbeln.</p></div></div>
-        <div class="principle"><div class="ic">${ICONS.flag}</div><div><b>Tag 7: Wochenfinale</b><p class="small muted">Eine längere Ganzkörper-Session mit doppelten XP. Dein Plan startet heute mit Tag 1.</p></div></div>
-        <div class="principle"><div class="ic">${ICONS.shield}</div><div><b>Ein Joker pro Woche</b><p class="small muted">Ein verpasster Tag pro Woche reißt deine Serie nicht.</p></div></div>
+        <div class="principle"><div class="ic">${ICONS.timer}</div><div><b>Kurz und zuhause</b><p class="small muted">Von 5 bis 35 Minuten, mit oder ohne Hanteln – das stellst du gleich ein.</p></div></div>
+        <div class="principle"><div class="ic">${ICONS.flag}</div><div><b>Wochenfinale</b><p class="small muted">Bei 5–7 Trainingstagen ist der letzte eine längere Ganzkörper-Session mit doppelten XP.</p></div></div>
+        <div class="principle"><div class="ic">${ICONS.shield}</div><div><b>Ein Joker pro Woche</b><p class="small muted">Ein verpasster Trainingstag pro Woche reißt deine Serie nicht. Ruhetage sowieso nicht.</p></div></div>
         <div class="principle"><div class="ic">${ICONS.progress}</div><div><b>Stufen steigen automatisch</b><p class="small muted">Schaffst du alle Sätze am oberen Ende, geht's eine Stufe hoch.</p></div></div>
       </div>`,
-    () => `<h1>Deine Hanteln</h1><p class="muted mt-8">Daraus berechnet Leibesertüchtigung alle möglichen Gewichte.</p>
+    profile: () => `<h1>Wie willst du trainieren?</h1><p class="muted mt-8">Wähle eine Vorlage oder stell dir dein Profil selbst zusammen. Du kannst es später im Profil jederzeit ändern.</p>
+      <div class="card mt-16" data-editor></div>
+      <div class="card mt-16"><h3>Deine ersten 7 Tage</h3><div class="list week-preview mt-8" data-week></div></div>`,
+    hanteln: () => `<h1>Deine Hanteln</h1><p class="muted mt-8">Daraus berechnet Leibesertüchtigung alle möglichen Gewichte.</p>
       <div class="card mt-16">
         <div class="setting"><div class="txt"><b>Leere Stange</b><span>kg pro Stange</span></div><input class="input" style="width:96px" type="number" step="0.1" inputmode="decimal" data-f="barWeight" value="${draft.settings.barWeight}"></div>
         <div class="setting"><div class="txt"><b>Scheiben 2,5 kg</b></div><input class="input" style="width:96px" type="number" min="0" data-p="2.5" value="${draft.settings.plates['2.5']}"></div>
@@ -57,12 +78,12 @@ export function render(root, { onDone }) {
         <div class="setting"><div class="txt"><b>Max. Scheiben pro Seite</b></div><input class="input" style="width:96px" type="number" min="0" data-f="maxPlatesPerSide" value="${draft.settings.maxPlatesPerSide}"></div>
         <div data-preview>${preview()}</div>
       </div>`,
-    () => `<h1>Startstufen</h1><p class="muted mt-8">Schon passend zu dir vorausgefüllt. Ändere sie, wenn sich etwas falsch anfühlt.</p>
-      <div class="card mt-16"><div class="list">${LADDER_EXERCISES.filter((e) => !e.nurGewicht).map((e) => `
-        <div class="list-item"><div class="txt"><b>${esc(e.name)}</b><span data-lbl="${e.id}">${esc(stageLabel(e.id, draft.levels[e.id], draft.settings))}</span></div>
+    stufen: () => `<h1>Startstufen</h1><p class="muted mt-8">Passend zu deiner Intensität vorausgefüllt. Ändere sie, wenn sich etwas falsch anfühlt.</p>
+      <div class="card mt-16"><div class="list">${planExercises().map((e) => `
+        <div class="list-item"><div class="txt"><b>${esc(e.name)}</b><span data-lbl="${e.id}">${esc(stageLabel(e.id, effectiveLevel(e.id, draft.levels, draft.settings), draft.settings))}</span></div>
         <div class="stepper"><button data-lv="${e.id}" data-d="-1" aria-label="Leichter">−</button><button data-lv="${e.id}" data-d="1" aria-label="Schwerer">+</button></div></div>`).join('')}
       </div></div>`,
-    () => `<h1>Erinnerungen</h1><p class="muted mt-8">Leibesertüchtigung erinnert dich nur, wenn du an dem Tag noch nicht trainiert hast.</p>
+    erinnerungen: () => `<h1>Erinnerungen</h1><p class="muted mt-8">Leibesertüchtigung erinnert dich nur, wenn du an dem Tag noch nicht trainiert hast.</p>
       <div class="card mt-16">
         <div class="setting"><div class="txt"><b>Erinnerung 1</b></div><input class="input" type="time" data-t="reminderFirst" value="${draft.settings.reminderFirst}"></div>
         <div class="setting"><div class="txt"><b>Erinnerung 2</b><span>Nur wenn's noch offen ist</span></div><input class="input" type="time" data-t="reminderSecond" value="${draft.settings.reminderSecond}"></div>
@@ -71,20 +92,39 @@ export function render(root, { onDone }) {
         : isStandalone() && pushSupported()
           ? '<button class="btn btn-primary btn-block mt-16" data-push>🔔 Benachrichtigungen aktivieren</button>'
           : `<div class="card mt-16"><h3>Erst installieren</h3><p class="small muted mt-8">Benachrichtigungen funktionieren, wenn Leibesertüchtigung als App installiert ist. Das kannst du auch später im Profil machen.</p>${installGuideHtml()}</div>`}`,
-  ];
+  };
+  const stepKeys = () => ['welcome', 'profile', ...(draft.settings.profil.ausruestung === 'hanteln' ? ['hanteln'] : []), 'stufen', 'erinnerungen'];
 
   const draw = () => {
+    const keys = stepKeys();
+    step = Math.min(step, keys.length - 1);
     root.innerHTML = `<div class="onb fade-in">
-      <div class="onb-steps">${steps.map((_, i) => `<i class="${i <= step ? 'on' : ''}"></i>`).join('')}</div>
-      ${steps[step]()}
+      <div class="onb-steps">${keys.map((_, i) => `<i class="${i <= step ? 'on' : ''}"></i>`).join('')}</div>
+      ${STEPS[keys[step]]()}
       <div class="onb-nav">
         ${step > 0 ? '<button class="btn btn-outline" data-back>Zurück</button>' : ''}
-        ${step < steps.length - 1 ? '<button class="btn btn-primary" data-next>Weiter</button>' : `<button class="btn btn-outline" data-finish>Später</button><button class="btn btn-primary" data-finish>Los geht's</button>`}
+        ${step < keys.length - 1 ? '<button class="btn btn-primary" data-next>Weiter</button>' : `<button class="btn btn-outline" data-finish>Später</button><button class="btn btn-primary" data-finish>Los geht's</button>`}
       </div></div>`;
     bind();
   };
 
+  const drawWeek = () => {
+    const box = root.querySelector('[data-week]');
+    if (box) box.innerHTML = weekPreviewHtml(draft.settings.profil, { settings: draft.settings, levels: draft.levels, programStart: today, today });
+  };
+
   const bind = () => {
+    const ed = root.querySelector('[data-editor]');
+    if (ed) {
+      mountProfileEditor(ed, draft.settings.profil, (p) => {
+        // Neue Intensität → passende Startstufen
+        if (p.intensitaet !== draft.settings.profil.intensitaet) draft.levels = defaultLevels(p.intensitaet);
+        draft.settings.profil = p;
+        drawWeek();
+        root.querySelector('.onb-steps').innerHTML = stepKeys().map((_, i) => `<i class="${i <= step ? 'on' : ''}"></i>`).join('');
+      });
+      drawWeek();
+    }
     root.querySelector('[data-next]')?.addEventListener('click', () => { step += 1; draw(); window.scrollTo(0, 0); });
     root.querySelector('[data-back]')?.addEventListener('click', () => { step -= 1; draw(); });
     root.querySelectorAll('[data-finish]').forEach((b) => b.addEventListener('click', async () => {
@@ -111,7 +151,7 @@ export function render(root, { onDone }) {
     root.querySelectorAll('[data-lv]').forEach((b) => b.addEventListener('click', () => {
       const id = b.dataset.lv;
       const avail = availableStages(id, draft.settings);
-      const pos = Math.max(0, avail.indexOf(draft.levels[id]));
+      const pos = Math.max(0, avail.indexOf(effectiveLevel(id, draft.levels, draft.settings)));
       const np = Math.max(0, Math.min(avail.length - 1, pos + Number(b.dataset.d)));
       draft.levels[id] = avail[np];
       root.querySelector(`[data-lbl="${id}"]`).textContent = stageLabel(id, draft.levels[id], draft.settings);

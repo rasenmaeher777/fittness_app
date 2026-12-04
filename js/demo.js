@@ -11,7 +11,7 @@ function rng(seed) {
   };
 }
 
-export function makeDemoData(today, levels, programStart) {
+export function makeDemoData(today, levels, programStart, settings = {}) {
   const rand = rng(42);
   const sessions = [];
   const bodyweight = [];
@@ -23,8 +23,11 @@ export function makeDemoData(today, levels, programStart) {
     const wd = weekday(date);
     const r = rand();
     if (r < 0.08) continue; // verpasst
-    const workoutId = r < 0.13 ? 'rettungsring' : workoutIdForDate(date, programStart);
-    const dur = workoutId === 'rettungsring' ? 480 : workoutId === 'sonntag' ? 2500 + rand() * 400 : workoutId === 'mobility' ? 820 : 1150 + rand() * 300;
+    const planned = workoutIdForDate(date, programStart, settings);
+    if (!planned && r > 0.1) continue; // Ruhetag
+    const workoutId = r < 0.13 ? 'rettungsring' : planned || 'mobility';
+    const finale = workoutId === 'sonntag' || workoutId === 'sanft_finale';
+    const dur = workoutId === 'rettungsring' ? 480 : finale ? 2500 + rand() * 400 : workoutId === 'mobility' ? 820 : 1150 + rand() * 300;
     const sets = [];
     for (const [ex, base] of Object.entries(progress)) {
       if (rand() < 0.5) continue;
@@ -33,7 +36,7 @@ export function makeDemoData(today, levels, programStart) {
       for (let s = 1; s <= 3; s++) sets.push({ exerciseId: ex, block: 'A', round: s, level: Math.max(0, lv - (i > 75 ? 1 : 0)), target: [8, 15], reps: reps - s + 1, weightKg: ex === 'liegestuetze' || ex === 'hip_thrust' ? undefined : 10.6 });
     }
     sessions.push({
-      id: `demo${i}`, date, workoutId, kind: workoutId === 'rettungsring' ? 'rescue' : workoutId === 'sonntag' ? 'sunday' : workoutId === 'mobility' ? 'mobility' : 'normal',
+      id: `demo${i}`, date, workoutId, kind: workoutId === 'rettungsring' ? 'rescue' : finale ? 'sunday' : workoutId === 'mobility' ? 'mobility' : 'normal',
       durationSec: Math.round(dur), completed: true, sets, feedback: {}, xpEarned: 120, levelUps: [],
       startedAt: Date.parse(`${date}T17:00:00Z`), finishedAt: Date.parse(`${date}T17:20:00Z`),
     });

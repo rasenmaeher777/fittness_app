@@ -4,8 +4,9 @@ import { esc, fmtInt, toast, storage, animateNumbers } from '../util.js';
 import { ICONS } from './icons.js';
 import { addDays, mondayOf, formatDayMonth, parseDateId } from '../logic/dates.js';
 import { barChart, lineChart, heatmap } from '../charts.js';
-import { LADDER_EXERCISES, EXERCISE_MAP, CATEGORIES } from '../data/exercises.js';
-import { stagePosition, stageLabel, workoutIdForDate } from '../logic/program.js';
+import { LADDER_EXERCISES, EXERCISE_MAP, CATEGORIES, OHNE_HANTELN } from '../data/exercises.js';
+import { stagePosition, stageLabel, effectiveLevel } from '../logic/program.js';
+import { WORKOUTS } from '../data/workouts.js';
 import * as store from '../store.js';
 
 const PROGRESS_EX = LADDER_EXERCISES.filter((e) => e.typ === 'reps' && !e.nurGewicht);
@@ -85,7 +86,7 @@ export function render(root) {
       if (streak.jokerDays.includes(id)) return { kind: 'joker' };
       return { kind: 'none' };
     },
-    isMarked: (id) => workoutIdForDate(id, store.state.profile?.programStart) === 'sonntag',
+    isMarked: (id) => !!WORKOUTS[store.workoutIdOn(id)]?.sunday,
   });
 
   // Minuten pro Woche (letzte 12 Wochen)
@@ -141,14 +142,17 @@ export function render(root) {
   const lv = store.levels();
   const s = store.settings();
   const groups = {};
-  for (const e of LADDER_EXERCISES) (groups[e.kategorie] ||= []).push(e);
+  // Ohne Hanteln: Hantelübungen ausblenden (sie werden im Plan ersetzt)
+  const ohne = store.workoutProfile().ausruestung === 'keine';
+  for (const e of LADDER_EXERCISES) if (!(ohne && OHNE_HANTELN[e.id])) (groups[e.kategorie] ||= []).push(e);
   root.querySelector('[data-ladders]').innerHTML = Object.entries(groups).map(([cat, list]) => `
     <p class="section-label mt-12">${esc(CATEGORIES[cat])}</p>
     ${list.map((e) => {
-      const p = stagePosition(e.id, lv[e.id], s);
+      const cur = effectiveLevel(e.id, lv, s);
+      const p = stagePosition(e.id, cur, s);
       return `<a class="list-item" href="#/bibliothek/${e.id}" style="color:inherit;display:block">
         <div class="row between"><b style="font-weight:600">${esc(e.name)}</b><span class="small muted tabnum">${p.pos}/${p.total}</span></div>
-        <div class="small muted">${esc(stageLabel(e.id, lv[e.id], s))}</div>
+        <div class="small muted">${esc(stageLabel(e.id, cur, s))}</div>
         <div class="ladder">${Array.from({ length: p.total }, (_, i) => `<i class="${i + 1 < p.pos ? 'on' : i + 1 === p.pos ? 'cur' : ''}"></i>`).join('')}</div>
       </a>`;
     }).join('')}`).join('');

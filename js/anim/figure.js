@@ -224,6 +224,14 @@ function drawProps(g, props, P) {
     if (c.back === 'right') el('line', { x1: c.x + c.w - 3, y1: top, x2: c.x + c.w - 3, y2: top - 44, ...st }, g);
     if (c.back === 'front') el('rect', { x: c.x + 4, y: top - 46, width: c.w - 8, height: 40, rx: 6, fill: P.propFill, stroke: P.propLine, 'stroke-width': 1.5 }, g);
   }
+  if (props.table) {
+    const tb = props.table; // x, w, h (Höhe der Tischplatte über dem Boden)
+    const top = GROUND_Y - tb.h;
+    const st = { stroke: P.chair, 'stroke-width': 4, 'stroke-linecap': 'round', fill: 'none' };
+    el('line', { x1: tb.x, y1: top, x2: tb.x + tb.w, y2: top, ...st, 'stroke-width': 6 }, g);
+    el('line', { x1: tb.x + 4, y1: top, x2: tb.x + 4, y2: GROUND_Y, ...st }, g);
+    el('line', { x1: tb.x + tb.w - 4, y1: top, x2: tb.x + tb.w - 4, y2: GROUND_Y, ...st }, g);
+  }
   if (props.step) {
     const s = props.step;
     el('rect', { x: s.x, y: GROUND_Y - s.h, width: s.w, height: s.h, rx: 3, fill: P.solid, stroke: P.propLine, 'stroke-width': 1.5 }, g);

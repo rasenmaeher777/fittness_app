@@ -7,6 +7,7 @@ import { ICONS } from './icons.js';
 import { installGuideHtml } from './onboarding.js';
 import { enablePush, pushSupported, pushNeedsInstall, permission } from '../push.js';
 import { setSoundEnabled } from '../audio.js';
+import { profileSummary } from '../logic/profile.js';
 import * as store from '../store.js';
 
 export function render(root, { onSignOut, onReset }) {
@@ -17,6 +18,7 @@ export function render(root, { onSignOut, onReset }) {
   const start = store.state.profile?.programStart;
   const acct = store.accountName();
   const custom = (s.customName || '').trim();
+  const prof = store.workoutProfile();
 
   const sw = (key, label, sub) => `<label class="setting"><div class="txt"><b>${label}</b>${sub ? `<span>${sub}</span>` : ''}</div>
     <span class="switch"><input type="checkbox" data-set="${key}" ${s[key] ? 'checked' : ''}><span></span></span></label>`;
@@ -43,17 +45,21 @@ export function render(root, { onSignOut, onReset }) {
           <h3>Programm</h3>
           <div class="setting"><div class="txt"><b>Gestartet am</b><span>${start ? `${esc(formatShort(start))} · deine Woche beginnt ${esc(WEEKDAYS_LONG[weekday(start)].toLowerCase())}s` : '–'}</span></div></div>
           <div class="setting"><div class="txt"><b>Aktueller Stand</b><span>Zyklus ${info.cycle} · Woche ${info.weekInCycle} von 12 · ${esc(info.phase.name)}</span></div></div>
+          <a class="setting" href="#/workout-profil" style="color:inherit"><div class="txt"><b>Workout-Profil</b><span>${esc(profileSummary(prof))}</span></div>${ICONS.chevron.replace('<svg', '<svg style="width:18px;height:18px"')}</a>
           <div class="setting"><div class="txt"><b>Programm neu starten</b><span>Ab heute wieder Woche 1, Tag 1. Stufen, XP und Abzeichen bleiben.</span></div>
             <button class="btn btn-sm btn-outline" data-a="restart">Neu starten</button></div>
         </section>
-        <section class="card">
+        ${prof.ausruestung === 'keine' ? `<section class="card">
+          <h3>Hanteln</h3>
+          <p class="small muted mt-8">Dein Workout-Profil ist auf „Ohne Geräte“ gestellt. Wenn du Kurzhanteln nutzen willst, ändere das im <a href="#/workout-profil">Workout-Profil</a>.</p>
+        </section>` : `<section class="card">
           <h3>Hanteln</h3>
           <div class="setting"><div class="txt"><b>Leere Stange</b><span>kg pro Stange</span></div><input class="input" style="width:96px" type="number" step="0.1" min="0" max="30" inputmode="decimal" data-num="barWeight" value="${s.barWeight}"></div>
           <div class="setting"><div class="txt"><b>Scheiben 2,5 kg</b><span>Anzahl gesamt</span></div><input class="input" style="width:96px" type="number" min="0" max="20" data-plate="2.5" value="${s.plates['2.5'] ?? 0}"></div>
           <div class="setting"><div class="txt"><b>Scheiben 1,2 kg</b><span>Anzahl gesamt</span></div><input class="input" style="width:96px" type="number" min="0" max="20" data-plate="1.2" value="${s.plates['1.2'] ?? 0}"></div>
           <div class="setting"><div class="txt"><b>Max. Scheiben pro Seite</b></div><input class="input" style="width:96px" type="number" min="0" max="8" data-num="maxPlatesPerSide" value="${s.maxPlatesPerSide}"></div>
           <p class="small muted mt-8">Paar: ${pairLevels(s).map((l) => formatKg(l.kg)).join(' · ')}<br>Einzeln: ${singleLevels(s).map((l) => formatKg(l.kg)).join(' · ')}</p>
-        </section>
+        </section>`}
       </div>
       <div class="stack-lg stagger">
         <section class="card">
@@ -68,7 +74,6 @@ export function render(root, { onSignOut, onReset }) {
           <h3>Training</h3>
           ${sw('sound', 'Ton', 'Pieptöne im Workout')}
           ${sw('tempoClicks', 'Tempo-Klicks', 'Leises Ticken pro Sekunde bei Tempo-Stufen')}
-          ${sw('quietMode', 'Leise Wohnung', 'Hampelmänner → Step-Jacks, Bergsteiger → langsam')}
         </section>
         <section class="card">
           <h3>Daten</h3>
@@ -134,7 +139,7 @@ export function render(root, { onSignOut, onReset }) {
   root.querySelector('[data-a="restart"]').addEventListener('click', async () => {
     const ok = await confirmSheet({
       title: 'Programm ab heute neu starten?',
-      text: `Heute wird Tag 1 von Woche 1 (Push), deine Woche beginnt dann immer ${WEEKDAYS_LONG[weekday(store.state.today)].toLowerCase()}s. Stufen, XP, Abzeichen und dein Verlauf bleiben erhalten.`,
+      text: `Heute wird Tag 1 von Woche 1, deine Woche beginnt dann immer ${WEEKDAYS_LONG[weekday(store.state.today)].toLowerCase()}s. Stufen, XP, Abzeichen und dein Verlauf bleiben erhalten.`,
       ok: 'Neu starten',
     });
     if (!ok) return;

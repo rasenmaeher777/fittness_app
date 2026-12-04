@@ -116,6 +116,8 @@ p { margin: 0; }
   transition: transform .42s cubic-bezier(.3, 1.25, .5, 1), width .3s ease, height .3s ease;
 }
 body.player-open .tabbar, body.hide-tabbar .tabbar { display: none; }
+/* Während des Workouts scrollt die Seite dahinter nicht (keine Scrollleiste neben dem Player) */
+body.player-open { overflow: hidden; }
 
 @media (min-width: 900px) {
   .tabbar {
@@ -341,6 +343,9 @@ input[type=time].input { width: auto; min-width: 110px; }
 .wdot.done { background: var(--done); color: #fff; }
 .wdot.joker { background: var(--joker); color: #fff; }
 .wdot.missed { background: #FEE2E2; color: #B91C1C; }
+.wdot.rest { background: #F1F3F7; color: #9AA1AD; }
+.wdot.rest svg { width: 15px; height: 15px; stroke-width: 2.2; }
+.wdot.rest.is-today { box-shadow: 0 0 0 2.5px #fff, 0 0 0 4.5px #CBD0D9; }
 /* heute (noch offen): gefüllt im Akzent, damit er sofort auffällt */
 .wdot.today { background: var(--grad); color: #fff; box-shadow: 0 0 0 3px rgba(234, 88, 12, .22); }
 .wdot.done.is-today { box-shadow: 0 0 0 2.5px #fff, 0 0 0 4.5px var(--done); }
@@ -691,16 +696,33 @@ body.player-open .sheet .btn-danger { background: rgba(248, 113, 113, .16); colo
   background: radial-gradient(55% 40% at 50% 45%, rgba(var(--glow), .2), transparent 72%);
   animation: breathe 4s ease-in-out infinite alternate;
 }
+/* Pause: eigene, kühle Farbwelt + großes „PAUSE“, damit man es aus der Entfernung erkennt */
+.player.pause-mode:not(.calm) { --glow: 96, 165, 250; --accent-ink: #93C5FD; --grad: linear-gradient(135deg, #60A5FA 0%, #6366F1 100%); --grad-bright: linear-gradient(135deg, #93C5FD 0%, #818CF8 100%); background: radial-gradient(120% 70% at 50% -10%, #142039 0%, var(--bg) 62%); }
+.player.pause-mode.calm { --glow: 129, 140, 248; --accent-ink: #A5B4FC; --grad: linear-gradient(135deg, #818CF8 0%, #6366F1 100%); --grad-bright: linear-gradient(135deg, #A5B4FC 0%, #818CF8 100%); background: radial-gradient(120% 70% at 50% -10%, #1B1D3F 0%, var(--bg) 62%); }
+/* container-type: Breite des Banners als Maßstab (cqi), damit lange Wörter wie „Übergang“ immer ganz hineinpassen */
+.p-rest-banner { container-type: inline-size; width: 100%; text-align: center; margin: 2px 0 0; pointer-events: none; }
+.p-rest-banner span {
+  display: inline-block; max-width: 100%; font-family: var(--font-display); font-weight: 800; text-transform: uppercase;
+  font-size: min(11vh, 112px, calc(100cqi / (var(--len, 5) * .78)));
+  /* Luft oben, sonst schneidet background-clip die Ü-Punkte ab */
+  line-height: 1.1; padding: .12em .04em 0; letter-spacing: .04em; white-space: nowrap;
+  background: var(--grad-bright); -webkit-background-clip: text; background-clip: text; color: transparent;
+  filter: drop-shadow(0 0 22px rgba(var(--glow), .45));
+  animation: restIn .5s cubic-bezier(.2, 1.3, .4, 1) both, restPulse 2.4s ease-in-out .5s infinite alternate;
+}
+@keyframes restIn { from { transform: scale(.7); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+@keyframes restPulse { from { opacity: 1; } to { opacity: .72; } }
 @keyframes breathe { from { opacity: .35; transform: scale(.94); } to { opacity: 1; transform: scale(1.06); } }
 .p-top { display: flex; align-items: center; gap: 10px; }
 .p-top .titles { flex: 1; min-width: 0; }
 .p-top .titles b { display: block; font-size: 14px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.p-top .titles span { font-size: 12.5px; color: var(--text-2); font-variant-numeric: tabular-nums; }
+.p-top .titles span { display: block; font-size: 12.5px; color: var(--text-2); font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .p-progress { height: 6px; background: var(--line); border-radius: 999px; overflow: hidden; margin: 10px 0 4px; }
 .p-progress i { display: block; height: 100%; background: var(--grad-bright); border-radius: 999px; transition: width .4s ease; }
 .p-main { flex: 1; min-height: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; text-align: center; }
 .p-col { display: flex; flex-direction: column; align-items: center; gap: 8px; width: 100%; }
 .p-big.range { font-size: clamp(30px, 5.6vh, 46px); }
+.p-big.clock { font-size: clamp(30px, 6.4vh, 56px); }
 .p-figure-wrap { position: relative; width: min(52vw, 34vh, 260px); aspect-ratio: 1; }
 .p-figure-wrap svg { width: 100%; height: 100%; }
 .p-ring-wrap { position: relative; width: min(46vw, 24vh, 210px); aspect-ratio: 1; }
@@ -741,6 +763,44 @@ body.player-open .sheet .btn-danger { background: rgba(248, 113, 113, .16); colo
 @media (max-height: 700px) {
   .p-figure-wrap { width: min(44vw, 28vh, 220px); }
   .p-ring-wrap { width: min(40vw, 22vh, 180px); }
+}
+/* Textgruppen über und unter dem Ring */
+.p-info { display: flex; flex-direction: column; align-items: center; gap: 8px; width: 100%; min-width: 0; }
+.p-info:empty { display: none; }
+
+/* Untereinander-Layout (Handy, schmale Fenster): Die Figur bekommt nur den Platz, der übrig bleibt,
+   und schrumpft notfalls – so schiebt sie nie Ring, Text oder Buttons aus dem Bildschirm. */
+@media (max-width: 899px), (max-height: 599px) {
+  .p-main > .p-fig-col { flex: 1 1 0; min-height: 56px; justify-content: center; }
+  .p-fig-col > .p-figure-wrap { width: auto; height: 100%; max-height: min(260px, 34vh); max-width: 100%; }
+}
+/* Niedrige Handys (z. B. iPhone SE): alles etwas kompakter */
+@media (max-width: 899px) and (max-height: 700px) {
+  .p-main, .p-col, .p-info { gap: 5px; }
+  .p-ring-wrap { width: min(40vw, 21vh, 170px); }
+  .p-name { font-size: clamp(18px, 3vh, 22px); }
+  .p-rest-banner span { font-size: min(9vh, calc(100cqi / (var(--len, 5) * .78))); }
+}
+/* Handy quer: Figur links, daneben Text und Ring nebeneinander */
+@media (orientation: landscape) and (max-height: 599px) {
+  .p-main { flex-direction: row; align-items: stretch; gap: 20px; }
+  .p-main > .p-col { min-width: 0; min-height: 0; justify-content: center; }
+  .p-main > .p-fig-col { flex: 0 1 30%; }
+  .p-fig-col > .p-figure-wrap { max-height: min(260px, 100%); }
+  .p-main > .p-col:not(.p-fig-col) { flex: 1 1 0; }
+  .p-txt-col { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: auto auto; column-gap: 20px; row-gap: 6px; align-content: center; justify-items: center; }
+  .p-txt-col > .p-info-top { grid-column: 1; grid-row: 1; align-self: end; }
+  .p-txt-col > .p-info-bottom { grid-column: 1; grid-row: 2; align-self: start; }
+  .p-txt-col > .p-ring-wrap { grid-column: 2; grid-row: 1 / span 2; align-self: center; }
+  .p-ring-wrap { width: min(26vw, 38vh, 200px); }
+  .p-main, .p-col, .p-info { gap: 5px; }
+  .p-name { font-size: 20px; }
+  .p-big { font-size: clamp(32px, 11vh, 56px); }
+  .p-rest-banner span { font-size: min(10vh, calc(100cqi / (var(--len, 5) * .78))); }
+  .p-bottom { flex-direction: row; align-items: center; justify-content: center; gap: 16px; }
+  .p-next { flex: 0 1 auto; min-width: 0; }
+  .p-controls .icon-btn { width: 46px; height: 46px; }
+  .p-controls .btn-lg { padding-block: 10px; }
 }
 
 /* Zahleneingabe */
@@ -861,3 +921,44 @@ body.player-open::before, body.hide-tabbar::before { display: none; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
 }
+
+/* ---------- Workout-Profil ---------- */
+.preset-grid { display: grid; gap: 10px; grid-template-columns: 1fr; }
+@media (min-width: 640px) { .preset-grid { grid-template-columns: 1fr 1fr; } }
+.preset {
+  display: flex; gap: 12px; align-items: flex-start; text-align: left; width: 100%;
+  border: 0; border-radius: var(--radius-sm); padding: 12px 14px; background: var(--line-2); color: var(--text);
+  box-shadow: inset 0 0 0 1.5px transparent; transition: box-shadow .15s, background .15s;
+}
+.preset .pi { font-size: 24px; line-height: 1; flex: 0 0 auto; margin-top: 2px; }
+.preset b { display: block; font-weight: 700; }
+.preset span.small { display: block; color: var(--text-2); margin-top: 2px; }
+.preset.on { background: rgba(234, 88, 12, .08); box-shadow: inset 0 0 0 2px var(--accent); }
+.seg { display: flex; gap: 4px; background: var(--line-2); border-radius: 14px; padding: 4px; }
+.seg button {
+  flex: 1; border: 0; background: transparent; border-radius: 11px; padding: 9px 6px; font-weight: 600; font-size: 14px; color: var(--text-2);
+  transition: background .15s, color .15s;
+}
+.seg button.on { background: #fff; color: var(--accent-ink); box-shadow: var(--shadow); }
+.prof-field { padding: 12px 0; border-bottom: 1px solid var(--line-2); }
+.prof-field:last-child { border-bottom: 0; }
+.prof-field > b { display: block; font-weight: 600; margin-bottom: 8px; }
+.prof-field .hint { font-size: 13px; color: var(--text-2); margin-top: 8px; }
+.day-toggles { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; }
+.day-toggles button {
+  border: 0; border-radius: 12px; padding: 10px 0; font-weight: 700; font-size: 14px;
+  background: var(--line-2); color: var(--text-2); transition: background .15s, color .15s;
+}
+.day-toggles button.on { background: var(--grad); color: #fff; }
+.week-preview .list-item .thumb { width: 44px; height: 44px; font-weight: 700; font-size: 14px; color: var(--text-2); }
+.week-preview .list-item.rest { opacity: .6; }
+.prof-save { position: sticky; bottom: calc(var(--tabbar-h) + var(--safe-bottom) + 12px); z-index: 5; }
+@media (min-width: 900px) { .prof-save { bottom: 16px; } }
+.plan-card.rest { background: var(--line-2); box-shadow: none; }
+.plan-card.rest.today { box-shadow: 0 0 0 2.5px var(--accent); }
+.plan-card.rest h3 { color: var(--text-2); }
+.plan-card.rest .thumb { background: #fff; color: var(--text-3); }
+.plan-card.rest .thumb svg, .week-preview .thumb svg { width: 24px; height: 24px; }
+.card.hero-rest { background: radial-gradient(120% 80% at 85% 0%, rgba(56, 189, 248, .16), transparent 60%), var(--card); }
+.card.hero-rest .rest-ic { width: 52px; height: 52px; border-radius: 16px; background: rgba(56, 189, 248, .15); color: #0369A1; display: flex; align-items: center; justify-content: center; }
+.card.hero-rest .rest-ic svg { width: 26px; height: 26px; }

@@ -438,5 +438,44 @@ export const ANIMATIONS = {
   },
 };
 
+// ---------------- Ohne Hanteln & Sanft ----------------
+Object.assign(ANIMATIONS, {
+  kniebeuge: {
+    view: 'side', props: { chair: { x: 38, w: 44, seat: 44, back: 'left' } }, slow: [0],
+    frames: [
+      [stand(96, { torso: 176, armN: { a: [70, 80] }, armF: { a: [66, 76] }, legN: { to: [102, FL], bend: 1 }, legF: { to: [99, FL], bend: 1 } }), 1.0, 0.15],
+      [{ hip: [74, 141], torso: 144, armN: { a: [92, 92] }, armF: { a: [88, 88] }, legN: { to: [102, FL], bend: 1 }, legF: { to: [99, FL], bend: 1 } }, 0.8, 0.2],
+    ],
+  },
+  wand_liegestuetze: {
+    view: 'side', props: { wall: { x: 166 } }, slow: [0],
+    frames: [
+      [plank(40, 180, 86, [157, 98], { footN: 40 }), 1.0, 0.2],
+      [plank(40, 180, 99, [157, 98], { footN: 40 }), 0.8, 0.1],
+    ],
+  },
+  tisch_rudern: {
+    view: 'side', props: { table: { x: 126, w: 68, h: 84 } }, slow: [0],
+    frames: [
+      [plank(26, 180, 152, [140, 106], { footN: 170, armN: { to: [140, 106], bend: 1 }, armF: { to: [137, 106], bend: 1 } }), 1.0, 0.2],
+      [plank(26, 180, 124, [140, 106], { footN: 170, armN: { to: [140, 106], bend: 1 }, armF: { to: [137, 106], bend: 1 } }), 0.8, 0.3],
+    ],
+  },
+  handtuch_zug: {
+    view: 'side', props: {}, slow: [1],
+    frames: [
+      [{ hip: [80, 178], torso: 95, arch: -4, head: 4, armN: { a: [100, 100] }, armF: { a: [98, 98] }, legN: { a: [-92, -92] }, legF: { a: [-91, -91] }, footN: -95 }, 0.9, 0.2],
+      [{ hip: [80, 178], torso: 98, arch: -6, head: 6, armN: { a: [-102, 122] }, armF: { a: [-100, 120] }, legN: { a: [-92, -92] }, legF: { a: [-91, -91] }, footN: -95 }, 1.0, 0.35],
+    ],
+  },
+  handtuch_curls: {
+    view: 'side', props: { towel: { x: 88, y: 183, w: 28, h: 5 } }, slow: [1],
+    frames: [
+      [stand(98, { armN: { a: [4, 8] }, armF: { a: [0, 4] } }), 0.9, 0.15],
+      [stand(98, { armN: { a: [4, 150] }, armF: { a: [0, 146] } }), 1.2, 0.25],
+    ],
+  },
+});
+
 // Zirkel-Gewicht hat keine eigene Bewegung – zeigt Curls.
 ANIMATIONS.zirkel_gewicht = ANIMATIONS.bizeps_curls;

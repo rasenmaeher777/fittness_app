@@ -2,7 +2,7 @@
 
 import { esc, toast } from '../util.js';
 import { EXERCISES, EXERCISE_MAP, CATEGORIES } from '../data/exercises.js';
-import { availableStages, stageLabel, levelFor } from '../logic/program.js';
+import { availableStages, stageLabel, effectiveLevel } from '../logic/program.js';
 import { resolveLoad, formatPerSide } from '../logic/plates.js';
 import { mountFigure } from '../anim/figure.js';
 import { ICONS, ic } from './icons.js';
@@ -19,7 +19,7 @@ export function renderList(root) {
     <div class="stack-lg">
       ${Object.entries(groups).map(([cat, list]) => `<section class="card"><h3>${esc(CATEGORIES[cat])}</h3><div class="list mt-8">
         ${list.map((e) => `<a class="list-item" href="#/bibliothek/${e.id}" style="color:inherit"><div class="thumb" data-anim="${e.id}"></div>
-          <div class="txt"><b>${esc(e.name)}</b><span>${e.stufen ? esc(stageLabel(e.id, lv[e.id] ?? e.startStufe, s)) : e.typ === 'time' ? 'Zeitbasiert' : ''}</span></div>${ICONS.chevron.replace('<svg', '<svg style="width:18px;height:18px;color:#9CA3AF"')}</a>`).join('')}
+          <div class="txt"><b>${esc(e.name)}</b><span>${e.stufen ? esc(stageLabel(e.id, effectiveLevel(e.id, lv, s), s)) : e.typ === 'time' ? 'Zeitbasiert' : ''}</span></div>${ICONS.chevron.replace('<svg', '<svg style="width:18px;height:18px;color:#9CA3AF"')}</a>`).join('')}
       </div></section>`).join('')}
     </div>
   </div>`;
@@ -31,7 +31,7 @@ export function renderDetail(root, id) {
   if (!ex) { root.innerHTML = '<p class="empty">Übung nicht gefunden.</p>'; return; }
   const s = store.settings();
   const draw = () => {
-    const cur = ex.stufen ? levelFor(id, store.levels()) : null;
+    const cur = ex.stufen ? effectiveLevel(id, store.levels(), s) : null;
     const avail = ex.stufen ? availableStages(id, s) : [];
     const stage = ex.stufen ? ex.stufen[cur] : null;
     const slow = !!(stage && stage.tempo && /absenken/.test(stage.tempo));
@@ -40,7 +40,7 @@ export function renderDetail(root, id) {
       <div class="desk-grid">
         <div class="stack-lg">
           <div class="lib-figure" data-fig></div>
-          ${ex.leise ? `<p class="small muted center">Leise Variante: ${esc(ex.leise.name)} (Einstellung „Leise Wohnung“)</p>` : ''}
+          ${ex.leise ? `<p class="small muted center">Leise Variante: ${esc(ex.leise.name)} (Workout-Profil „Keine Sprünge“)</p>` : ''}
           <section class="card">
             <h3>So geht's</h3>
             <ul class="bullets mt-8">${ex.ausfuehrung.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>
